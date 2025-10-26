@@ -26,12 +26,14 @@ interface NewOrderProps {
   children: ReactNode;
   orderToEdit?: Order | null;
   onOrderSaved: (order: Order) => void;
+  isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
 }
 
-export function NewOrder({ children, orderToEdit, onOrderSaved, onOpenChange }: NewOrderProps) {
+export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: externalIsOpen, onOpenChange }: NewOrderProps) {
   const { categories, dishes, addOrder, updateOrder, isCategoriesLoading, isDishesLoading } = useAppContext();
-  const [isOpen, setOpen] = useState(false);
+  
+  const [internalIsOpen, setInternalIsOpen] = useState(false);
   const [tableNo, setTableNo] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -40,12 +42,15 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, onOpenChange }: 
 
   const isEditMode = !!orderToEdit;
 
+  const isOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
+  const setIsOpen = onOpenChange || setInternalIsOpen;
+
   useEffect(() => {
-    if (isEditMode && orderToEdit) {
+    if (isEditMode && orderToEdit && isOpen) {
       setTableNo(orderToEdit.tableNo);
       setOrderItems(orderToEdit.items);
     }
-  }, [isEditMode, orderToEdit]);
+  }, [isEditMode, orderToEdit, isOpen]);
 
   const availableDishes = dishes.filter(d => {
     const categoryMatch = selectedCategory === 'all' || d.categoryId === selectedCategory;
@@ -61,12 +66,7 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, onOpenChange }: 
   };
 
   const handleOpenChange = (open: boolean) => {
-    if (onOpenChange) {
-      onOpenChange(open);
-    } else {
-      setOpen(open);
-    }
-    
+    setIsOpen(open);
     if (open && !isEditMode) {
       resetForm();
     }
@@ -119,15 +119,10 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, onOpenChange }: 
 
   const isLoading = isCategoriesLoading || isDishesLoading;
 
-  const Trigger = <SheetTrigger asChild onClick={() => handleOpenChange(true)}>{children}</SheetTrigger>;
-  const openState = onOpenChange !== undefined ? onOpenChange : isOpen;
-  const setOpenState = onOpenChange !== undefined ? handleOpenChange : setOpen;
-
 
   return (
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
-      {!onOpenChange && <SheetTrigger asChild>{children}</SheetTrigger>}
-      {onOpenChange && children}
+      <SheetTrigger asChild>{children}</SheetTrigger>
       <SheetContent className="flex flex-col w-full sm:max-w-md">
         <SheetHeader>
           <SheetTitle>{isEditMode ? `Edit Order #${orderToEdit?.orderNo}` : 'Create New Order'}</SheetTitle>

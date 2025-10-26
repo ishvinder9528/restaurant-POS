@@ -50,6 +50,11 @@ export function OrderCard({ order }: OrderCardProps) {
     // The confirmation dialog is only for new orders.
   }
 
+  const handleTriggerClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditSheetOpen(true);
+  }
+
   return (
     <Card>
       <Accordion type="single" collapsible>
@@ -95,9 +100,10 @@ export function OrderCard({ order }: OrderCardProps) {
                  <NewOrder 
                   orderToEdit={order} 
                   onOrderSaved={handleOrderSaved} 
+                  isOpen={isEditSheetOpen}
                   onOpenChange={setEditSheetOpen}
                 >
-                  <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setEditSheetOpen(true); }}>
+                  <Button variant="outline" size="sm" onClick={handleTriggerClick}>
                     <Edit className="mr-2 h-4 w-4"/>
                     Edit
                   </Button>
