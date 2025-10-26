@@ -1,0 +1,150 @@
+'use client';
+
+import { useState, ReactNode } from 'react';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetFooter,
+  SheetDescription,
+} from './ui/sheet';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { useAppContext } from '@/context/AppContext';
+import { Dish, Order, OrderItem } from '@/lib/types';
+import { MinusCircle, PlusCircle, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { ScrollArea } from './ui/scroll-area';
+
+interface NewOrderProps {
+  children: ReactNode;
+  onOrderSaved: (order: Order) => void;
+}
+
+export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
+  const { categories, dishes, addOrder } = useAppContext();
+  const [isOpen, setOpen] = useState(false);
+  const [tableNo, setTableNo] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const { toast } = useToast();
+
+  const availableDishes = dishes.filter(
+    d => selectedCategory === 'all' || d.categoryId === selectedCategory
+  );
+
+  const resetForm = () => {
+    setTableNo('');
+    setSelectedCategory('all');
+    setOrderItems([]);
+  };
+
+  const handleAddDish = (dish: Dish) => {
+    const existingItem = orderItems.find(item => item.dishId === dish.id);
+    if (existingItem) {
+      handleUpdateQuantity(dish.id, existingItem.quantity + 1);
+    } else {
+      setOrderItems([...orderItems, { dishId: dish.id, dishName: dish.name, quantity: 1 }]);
+    }
+  };
+
+  const handleUpdateQuantity = (dishId: string, quantity: number) => {
+    if (quantity < 1) {
+      handleRemoveDish(dishId);
+    } else {
+      setOrderItems(orderItems.map(item => item.dishId === dishId ? { ...item, quantity } : item));
+    }
+  };
+
+  const handleRemoveDish = (dishId: string) => {
+    setOrderItems(orderItems.filter(item => item.dishId !== dishId));
+  };
+  
+  const totalDishes = orderItems.reduce((acc, item) => acc + item.quantity, 0);
+
+  const handleSaveOrder = () => {
+    if (!tableNo.trim()) {
+      toast({ title: "Validation Error", description: "Table number is required.", variant: 'destructive' });
+      return;
+    }
+    if (orderItems.length === 0) {
+      toast({ title: "Validation Error", description: "Please add at least one dish to the order.", variant: 'destructive' });
+      return;
+    }
+    const newOrder = addOrder(tableNo, orderItems);
+    toast({ title: "Success", description: `Order #${newOrder.orderNo} has been created.` });
+    resetForm();
+    setOpen(false);
+    onOrderSaved(newOrder);
+  };
+
+  return (
+    <Sheet open={isOpen} onOpenChange={setOpen}>
+      <SheetTrigger asChild onClick={() => { resetForm(); setOpen(true); }}>{children}</SheetTrigger>
+      <SheetContent className="flex flex-col w-full sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle>Create New Order</SheetTitle>
+          <SheetDescription>Add dishes and assign a table to create a new order.</SheetDescription>
+        </SheetHeader>
+        <div className="flex-1 min-h-0">
+          <ScrollArea className="h-full pr-6 -mr-6">
+            <div className="space-y-4 py-4">
+              <div>
+                <Label htmlFor="table-no">Table Number</Label>
+                <Input id="table-no" value={tableNo} onChange={e => setTableNo(e.target.value)} placeholder="e.g., 5 or A2" />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Add Dishes</Label>
+                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Filter by category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Categories</SelectItem>
+                    {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <div className="space-y-2">
+                  {availableDishes.map(dish => (
+                    <div key={dish.id} className="flex items-center justify-between p-2 border rounded-md">
+                      <span className="text-sm">{dish.name}</span>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleAddDish(dish)}><PlusCircle className="h-4 w-4"/></Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {orderItems.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Current Order ({totalDishes} items)</Label>
+                  <div className="space-y-2">
+                    {orderItems.map(item => (
+                      <div key={item.dishId} className="flex items-center justify-between p-2 border rounded-md bg-secondary/50">
+                        <span className="text-sm font-medium">{item.dishName}</span>
+                        <div className="flex items-center gap-2">
+                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleUpdateQuantity(item.dishId, item.quantity - 1)}><MinusCircle className="h-4 w-4"/></Button>
+                          <span className="w-4 text-center">{item.quantity}</span>
+                           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleUpdateQuantity(item.dishId, item.quantity + 1)}><PlusCircle className="h-4 w-4"/></Button>
+                           <Button size="icon" variant="destructive" className="h-7 w-7" onClick={() => handleRemoveDish(item.dishId)}><Trash2 className="h-4 w-4"/></Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
+        <SheetFooter>
+          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button onClick={handleSaveOrder}>Save Order</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
