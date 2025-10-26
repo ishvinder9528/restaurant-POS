@@ -15,7 +15,7 @@ import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useAppContext } from '@/context/AppContext';
 import { MenuCategory, Dish } from '@/lib/types';
-import { Edit, Plus, Trash2 } from 'lucide-react';
+import { Edit, MoreVertical, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import {
@@ -39,6 +39,12 @@ import {
 } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
 import { Skeleton } from './ui/skeleton';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
 
 interface MenuManagerProps {
   children: ReactNode;
@@ -51,6 +57,8 @@ export function MenuManager({ children }: MenuManagerProps) {
   const [isSheetOpen, setSheetOpen] = useState(false);
   const [isCatDialogOpen, setCatDialogOpen] = useState(false);
   const [isDishDialogOpen, setDishDialogOpen] = useState(false);
+  const [isDeleteCatAlertOpen, setDeleteCatAlertOpen] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<MenuCategory | null>(null);
   
   const [editingCategory, setEditingCategory] = useState<MenuCategory | null>(null);
   const [editingDish, setEditingDish] = useState<Dish | null>(null);
@@ -102,6 +110,19 @@ export function MenuManager({ children }: MenuManagerProps) {
     }
     setDishDialogOpen(false);
   };
+
+  const handleDeleteCategoryClick = (category: MenuCategory) => {
+    setCategoryToDelete(category);
+    setDeleteCatAlertOpen(true);
+  };
+
+  const confirmDeleteCategory = () => {
+    if(categoryToDelete) {
+      deleteCategory(categoryToDelete.id);
+      setDeleteCatAlertOpen(false);
+      setCategoryToDelete(null);
+    }
+  };
   
   const isLoading = isCategoriesLoading || isDishesLoading;
 
@@ -131,29 +152,27 @@ export function MenuManager({ children }: MenuManagerProps) {
                   <Accordion type="multiple" className="w-full">
                     {categories.map(category => (
                       <AccordionItem key={category.id} value={category.id}>
-                        <AccordionTrigger className="font-semibold">
-                          <div className="flex items-center justify-between w-full pr-2">
-                             {category.name}
-                          </div>
-                        </AccordionTrigger>
+                        <div className="flex items-center w-full">
+                          <AccordionTrigger className="font-semibold flex-1">
+                            {category.name}
+                          </AccordionTrigger>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 ml-2">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent onClick={(e) => e.stopPropagation()}>
+                              <DropdownMenuItem onClick={() => handleOpenCatDialog(category)}>
+                                <Edit className="mr-2 h-4 w-4" /> Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleDeleteCategoryClick(category)} className="text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
                         <AccordionContent>
-                          <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-                              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenCatDialog(category)}><Edit className="h-4 w-4" /></Button>
-                              <AlertDialog>
-                                  <AlertDialogTrigger asChild>
-                                    <div tabIndex={-1}>
-                                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                                    </div>
-                                  </AlertDialogTrigger>
-                                  <AlertDialogContent>
-                                      <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will delete the category and all dishes within it. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
-                                      <AlertDialogFooter>
-                                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                          <AlertDialogAction onClick={() => deleteCategory(category.id)}>Delete</AlertDialogAction>
-                                      </AlertDialogFooter>
-                                  </AlertDialogContent>
-                              </AlertDialog>
-                           </div>
                           <div className="space-y-2 pl-4">
                             {dishes.filter(d => d.categoryId === category.id).map(dish => (
                               <div key={dish.id} className="flex items-center justify-between text-sm">
@@ -187,6 +206,16 @@ export function MenuManager({ children }: MenuManagerProps) {
           </div>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={isDeleteCatAlertOpen} onOpenChange={setDeleteCatAlertOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will delete the category "{categoryToDelete?.name}" and all dishes within it. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={confirmDeleteCategory}>Delete</AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={isCatDialogOpen} onOpenChange={setCatDialogOpen}>
         <DialogContent>
