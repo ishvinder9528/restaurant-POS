@@ -32,11 +32,11 @@ export function OrderCard({ order }: OrderCardProps) {
       case 'pending':
         return 'bg-destructive/80 text-destructive-foreground hover:bg-destructive';
       case 'preparing':
-        return 'bg-accent text-accent-foreground hover:bg-accent/90 border-accent-foreground/20';
+        return 'bg-amber-500 text-white hover:bg-amber-600 border-amber-500';
       case 'completed':
-        return 'bg-success text-success-foreground hover:bg-success/90';
+        return 'bg-green-500 text-white hover:bg-green-600';
       default:
-        return '';
+        return 'bg-gray-500 text-white';
     }
   };
 
@@ -97,16 +97,16 @@ export function OrderCard({ order }: OrderCardProps) {
 
   return (
     <>
-      <Card>
+      <Card className="rounded-2xl shadow-lg transition-all hover:shadow-xl hover:-translate-y-1 bg-card">
         <Accordion type="single" collapsible>
           <AccordionItem value={order.id} className="border-b-0">
             <AccordionTrigger className="p-4 hover:no-underline">
               <div className="flex items-center justify-between w-full">
                 <div className="flex flex-col items-start gap-1">
-                  <Badge variant="outline">Order #{order.orderNo}</Badge>
-                  <span className="font-semibold text-lg font-headline">Table {order.tableNo}</span>
+                  <span className="font-bold text-lg font-headline">Table {order.tableNo}</span>
+                  <Badge variant="outline" className='border-primary/50 text-primary'>Order #{order.orderNo}</Badge>
                 </div>
-                <Badge className={cn("capitalize text-sm", getStatusClass(order.status))}>
+                <Badge className={cn("capitalize text-sm font-semibold rounded-lg px-3 py-1", getStatusClass(order.status))}>
                   {order.status}
                 </Badge>
               </div>
@@ -114,22 +114,22 @@ export function OrderCard({ order }: OrderCardProps) {
             <AccordionContent className="p-4 pt-0">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <h4 className="font-semibold">Items ({totalItems})</h4>
+                  <h4 className="font-semibold text-foreground">Items ({totalItems})</h4>
                   <ul className="space-y-1 text-sm text-muted-foreground">
                     {order.items.map(item => (
                       <li key={item.dishId} className="flex justify-between">
                         <span>{item.dishName}</span>
-                        <span className="font-medium">{item.quantity}</span>
+                        <span className="font-medium text-foreground">x{item.quantity}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex flex-col gap-2">
                   <Select
                     value={order.status}
                     onValueChange={(value: OrderStatus) => updateOrderStatus(order.id, value)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="h-11 rounded-lg">
                       <SelectValue placeholder="Update status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -138,23 +138,25 @@ export function OrderCard({ order }: OrderCardProps) {
                       <SelectItem value="completed">Completed</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" size="sm" onClick={handlePrint}>
-                    <Printer className="mr-2 h-4 w-4"/>
-                    Print
-                  </Button>
-                  <NewOrder 
-                    orderToEdit={order} 
-                    onOrderSaved={handleOrderSaved} 
-                    isOpen={isEditSheetOpen}
-                    onOpenChange={setEditSheetOpen}
-                  >
-                    <Button variant="outline" size="sm" onClick={handleTriggerClick}>
-                      <Edit className="mr-2 h-4 w-4"/>
-                      Edit
+                  <div className='grid grid-cols-2 gap-2'>
+                    <Button variant="outline" className="h-11 rounded-lg" onClick={handlePrint}>
+                      <Printer className="mr-2 h-4 w-4"/>
+                      Print
                     </Button>
-                  </NewOrder>
+                    <NewOrder 
+                      orderToEdit={order} 
+                      onOrderSaved={handleOrderSaved} 
+                      isOpen={isEditSheetOpen}
+                      onOpenChange={setEditSheetOpen}
+                    >
+                      <Button variant="outline" className="h-11 rounded-lg w-full" onClick={handleTriggerClick}>
+                        <Edit className="mr-2 h-4 w-4"/>
+                        Edit
+                      </Button>
+                    </NewOrder>
+                  </div>
                   {order.status === 'completed' && (
-                    <Button variant="destructive" size="sm" onClick={handleDelete}>
+                    <Button variant="destructive" className="h-11 rounded-lg font-semibold" onClick={handleDelete}>
                       <Trash2 className="mr-2 h-4 w-4"/>
                       Delete
                     </Button>

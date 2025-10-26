@@ -27,7 +27,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from './ui/alert-dialog';
 import {
   Dialog,
@@ -45,6 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
+import { Card } from './ui/card';
 
 interface MenuManagerProps {
   children: ReactNode;
@@ -65,7 +65,6 @@ export function MenuManager({ children }: MenuManagerProps) {
   
   const [catName, setCatName] = useState('');
   const [dishName, setDishName] = useState('');
-  const [dishDescription, setDishDescription] = useState('');
   const [dishCategory, setDishCategory] = useState('');
 
   const handleOpenCatDialog = (cat: MenuCategory | null) => {
@@ -130,73 +129,75 @@ export function MenuManager({ children }: MenuManagerProps) {
     <>
       <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
         <SheetTrigger asChild>{children}</SheetTrigger>
-        <SheetContent className="flex flex-col w-full sm:max-w-md">
-          <SheetHeader>
+        <SheetContent className="flex flex-col w-full sm:max-w-lg p-0">
+          <SheetHeader className='p-6'>
             <SheetTitle>Menu Management</SheetTitle>
             <SheetDescription>Add, edit, or delete categories and dishes.</SheetDescription>
           </SheetHeader>
           <div className="flex-1 min-h-0">
-             <ScrollArea className="h-full pr-6 -mr-6">
-                <div className="py-4 space-y-4">
+             <ScrollArea className="h-full">
+                <div className="px-6 pb-6 space-y-4">
                   <div className="flex justify-end gap-2">
-                      <Button size="sm" variant="outline" onClick={() => handleOpenCatDialog(null)}><Plus className="mr-2 h-4 w-4"/>Category</Button>
-                      <Button size="sm" onClick={() => handleOpenDishDialog(null)}><Plus className="mr-2 h-4 w-4"/>Dish</Button>
+                      <Button variant="outline" className="rounded-lg" onClick={() => handleOpenCatDialog(null)}><Plus className="mr-2 h-4 w-4"/>Category</Button>
+                      <Button className="rounded-lg font-semibold" onClick={() => handleOpenDishDialog(null)}><Plus className="mr-2 h-4 w-4"/>Dish</Button>
                   </div>
                   {isLoading ? (
-                    <div className="space-y-2">
-                      <Skeleton className="h-10 w-full" />
-                      <Skeleton className="h-10 w-full" />
-                      <Skeleton className="h-10 w-full" />
+                    <div className="space-y-4">
+                      <Skeleton className="h-14 w-full rounded-xl" />
+                      <Skeleton className="h-14 w-full rounded-xl" />
+                      <Skeleton className="h-14 w-full rounded-xl" />
                     </div>
                   ) : (
-                  <Accordion type="multiple" className="w-full">
+                  <Accordion type="multiple" className="w-full space-y-3">
                     {categories.map(category => (
-                      <AccordionItem key={category.id} value={category.id}>
-                        <div className="flex items-center w-full">
-                          <AccordionTrigger className="font-semibold flex-1">
-                            {category.name}
-                          </AccordionTrigger>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 ml-2">
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent onClick={(e) => e.stopPropagation()}>
-                              <DropdownMenuItem onClick={() => handleOpenCatDialog(category)}>
-                                <Edit className="mr-2 h-4 w-4" /> Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleDeleteCategoryClick(category)} className="text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                        <AccordionContent>
-                          <div className="space-y-2 pl-4">
-                            {dishes.filter(d => d.categoryId === category.id).map(dish => (
-                              <div key={dish.id} className="flex items-center justify-between text-sm">
-                                {dish.name}
-                                <div className="flex items-center gap-1">
-                                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenDishDialog(dish)}><Edit className="h-4 w-4" /></Button>
-                                   <AlertDialog>
-                                      <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
-                                      </AlertDialogTrigger>
-                                      <AlertDialogContent>
-                                          <AlertDialogHeader><AlertDialogTitle>Delete Dish?</AlertDialogTitle><AlertDialogDescription>Are you sure you want to delete "{dish.name}"?</AlertDialogDescription></AlertDialogHeader>
-                                          <AlertDialogFooter>
-                                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                              <AlertDialogAction onClick={() => deleteDish(dish.id)}>Delete</AlertDialogAction>
-                                          </AlertDialogFooter>
-                                      </AlertDialogContent>
-                                  </AlertDialog>
-                                </div>
-                              </div>
-                            ))}
-                             {dishes.filter(d => d.categoryId === category.id).length === 0 && <p className="text-xs text-muted-foreground">No dishes in this category.</p>}
+                      <AccordionItem key={category.id} value={category.id} className="border-b-0">
+                        <Card className='rounded-xl shadow-sm'>
+                          <div className="flex items-center w-full p-1">
+                            <AccordionTrigger className="font-semibold flex-1 text-base p-3 hover:no-underline">
+                              {category.name}
+                            </AccordionTrigger>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-9 w-9 rounded-lg mr-2">
+                                  <MoreVertical className="h-5 w-5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent onClick={(e) => e.stopPropagation()}>
+                                <DropdownMenuItem onClick={() => handleOpenCatDialog(category)}>
+                                  <Edit className="mr-2 h-4 w-4" /> Edit
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleDeleteCategoryClick(category)} className="text-destructive">
+                                  <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
-                        </AccordionContent>
+                          <AccordionContent>
+                            <div className="space-y-2 px-4 pb-4">
+                              {dishes.filter(d => d.categoryId === category.id).map(dish => (
+                                <div key={dish.id} className="flex items-center justify-between text-sm p-2 rounded-lg bg-background">
+                                  <span className='font-medium'>{dish.name}</span>
+                                  <div className="flex items-center gap-1">
+                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenDishDialog(dish)}><Edit className="h-4 w-4" /></Button>
+                                     <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader><AlertDialogTitle>Delete Dish?</AlertDialogTitle><AlertDialogDescription>Are you sure you want to delete "{dish.name}"?</AlertDialogDescription></AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction className='bg-destructive hover:bg-destructive/90' onClick={() => deleteDish(dish.id)}>Delete</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                  </div>
+                                </div>
+                              ))}
+                               {dishes.filter(d => d.categoryId === category.id).length === 0 && <p className="text-xs text-muted-foreground px-2">No dishes in this category.</p>}
+                            </div>
+                          </AccordionContent>
+                        </Card>
                       </AccordionItem>
                     ))}
                   </Accordion>
@@ -212,7 +213,7 @@ export function MenuManager({ children }: MenuManagerProps) {
             <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will delete the category "{categoryToDelete?.name}" and all dishes within it. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
             <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={confirmDeleteCategory}>Delete</AlertDialogAction>
+                <AlertDialogAction className='bg-destructive hover:bg-destructive/90' onClick={confirmDeleteCategory}>Delete</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -223,12 +224,12 @@ export function MenuManager({ children }: MenuManagerProps) {
             <DialogTitle>{editingCategory ? 'Edit' : 'Add'} Category</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <Label htmlFor="cat-name">Category Name</Label>
-            <Input id="cat-name" value={catName} onChange={(e) => setCatName(e.target.value)} />
+            <Label htmlFor="cat-name" className='font-semibold'>Category Name</Label>
+            <Input id="cat-name" value={catName} onChange={(e) => setCatName(e.target.value)} className='h-11 rounded-lg mt-2' />
           </div>
           <DialogFooter>
-            <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-            <Button onClick={handleSaveCategory}>Save</Button>
+            <DialogClose asChild><Button variant="outline" className='h-11 rounded-lg'>Cancel</Button></DialogClose>
+            <Button onClick={handleSaveCategory} className='h-11 rounded-lg font-semibold'>Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -240,13 +241,13 @@ export function MenuManager({ children }: MenuManagerProps) {
               </DialogHeader>
               <div className="py-4 space-y-4">
                   <div>
-                      <Label htmlFor="dish-name">Dish Name</Label>
-                      <Input id="dish-name" value={dishName} onChange={(e) => setDishName(e.target.value)} />
+                      <Label htmlFor="dish-name" className='font-semibold'>Dish Name</Label>
+                      <Input id="dish-name" value={dishName} onChange={(e) => setDishName(e.target.value)} className='h-11 rounded-lg mt-2' />
                   </div>
                   <div>
-                      <Label htmlFor="dish-cat">Category</Label>
+                      <Label htmlFor="dish-cat" className='font-semibold'>Category</Label>
                       <Select value={dishCategory} onValueChange={setDishCategory}>
-                          <SelectTrigger id="dish-cat"><SelectValue placeholder="Select a category" /></SelectTrigger>
+                          <SelectTrigger id="dish-cat" className='h-11 rounded-lg mt-2'><SelectValue placeholder="Select a category" /></SelectTrigger>
                           <SelectContent>
                               {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                           </SelectContent>
@@ -254,8 +255,8 @@ export function MenuManager({ children }: MenuManagerProps) {
                   </div>
               </div>
               <DialogFooter>
-                  <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-                  <Button onClick={handleSaveDish}>Save</Button>
+                  <DialogClose asChild><Button variant="outline" className='h-11 rounded-lg'>Cancel</Button></DialogClose>
+                  <Button onClick={handleSaveDish} className='h-11 rounded-lg font-semibold'>Save</Button>
               </DialogFooter>
           </DialogContent>
       </Dialog>

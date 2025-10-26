@@ -16,7 +16,7 @@ import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useAppContext } from '@/context/AppContext';
 import { Dish, Order, OrderItem } from '@/lib/types';
-import { MinusCircle, PlusCircle, Search, Trash2 } from 'lucide-react';
+import { MinusCircle, PlusCircle, Search, ShoppingBag, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 import { Card } from './ui/card';
@@ -123,39 +123,39 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
   return (
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent className="flex flex-col w-full sm:max-w-md">
-        <SheetHeader>
+      <SheetContent className="flex flex-col w-full sm:max-w-lg p-0">
+        <SheetHeader className='p-6 pb-4'>
           <SheetTitle>{isEditMode ? `Edit Order #${orderToEdit?.orderNo}` : 'Create New Order'}</SheetTitle>
           <SheetDescription>
             {isEditMode ? 'Modify the table number or items for this order.' : 'Add dishes and assign a table to create a new order.'}
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 min-h-0">
-          <ScrollArea className="h-full pr-6 -mr-6">
-            <div className="space-y-4 py-4">
+          <ScrollArea className="h-full">
+            <div className="space-y-6 px-6 pb-6">
               <div>
-                <Label htmlFor="table-no">Table Number</Label>
-                <Input id="table-no" value={tableNo} onChange={e => setTableNo(e.target.value)} placeholder="e.g., 5 or A2" />
+                <Label htmlFor="table-no" className='font-semibold'>Table Number</Label>
+                <Input id="table-no" value={tableNo} onChange={e => setTableNo(e.target.value)} placeholder="e.g., 5 or A2" className='h-12 rounded-lg mt-2' />
               </div>
 
-              <div className="space-y-2">
-                <Label>Add Dishes</Label>
+              <div className="space-y-4">
+                <Label className='font-semibold'>Add Dishes</Label>
                 {isLoading ? (
                   <>
-                    <Skeleton className="h-10 w-full" />
-                    <Skeleton className="h-10 w-full" />
-                    <div className="grid grid-cols-2 gap-2 pt-2">
-                      <Skeleton className="h-24 w-full" />
-                      <Skeleton className="h-24 w-full" />
-                      <Skeleton className="h-24 w-full" />
-                      <Skeleton className="h-24 w-full" />
+                    <Skeleton className="h-12 w-full rounded-lg" />
+                    <Skeleton className="h-12 w-full rounded-lg" />
+                    <div className="grid grid-cols-2 gap-4 pt-2">
+                      <Skeleton className="h-28 w-full rounded-xl" />
+                      <Skeleton className="h-28 w-full rounded-xl" />
+                      <Skeleton className="h-28 w-full rounded-xl" />
+                      <Skeleton className="h-28 w-full rounded-xl" />
                     </div>
                   </>
                 ) : (
                 <>
                 <div className="flex gap-2">
                     <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                      <SelectTrigger>
+                      <SelectTrigger className='h-12 rounded-lg'>
                         <SelectValue placeholder="Filter by category" />
                       </SelectTrigger>
                       <SelectContent>
@@ -165,25 +165,25 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
                     </Select>
                 </div>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input 
                     placeholder="Search for a dish..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
+                    className="pl-12 h-12 rounded-lg"
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   {availableDishes.length > 0 ? availableDishes.map(dish => (
-                     <Card key={dish.id} className="p-2 flex flex-col items-center justify-center text-center">
-                        <span className="text-sm font-medium leading-tight mb-2 flex-grow">{dish.name}</span>
-                        <Button size="icon" variant="outline" className="h-8 w-8 rounded-full" onClick={() => handleAddDish(dish)}>
-                          <PlusCircle className="h-4 w-4"/>
+                     <Card key={dish.id} className="p-3 flex flex-col items-center justify-center text-center rounded-xl border-2 hover:border-primary transition-colors">
+                        <span className="text-sm font-semibold leading-tight mb-2 flex-grow flex items-center">{dish.name}</span>
+                        <Button size="icon" className="h-9 w-9 rounded-full shadow-lg" onClick={() => handleAddDish(dish)}>
+                          <PlusCircle className="h-5 w-5"/>
                         </Button>
                       </Card>
                   )) : (
                     <div className="col-span-2">
-                        <p className="text-center text-sm text-muted-foreground pt-4">No dishes found.</p>
+                        <p className="text-center text-sm text-muted-foreground pt-8">No dishes found.</p>
                     </div>
                   )}
                 </div>
@@ -192,29 +192,36 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
               </div>
 
               {orderItems.length > 0 && (
-                <div className="space-y-2">
-                  <Label>Current Order ({totalDishes} items)</Label>
-                  <div className="space-y-2">
+                <div className="space-y-3">
+                  <Label className='font-semibold'>Current Order</Label>
+                  <Card className='p-3 rounded-xl bg-background'>
+                  <div className="space-y-3">
                     {orderItems.map(item => (
-                      <div key={item.dishId} className="flex items-center justify-between p-2 border rounded-md bg-secondary/50">
-                        <span className="text-sm font-medium">{item.dishName}</span>
+                      <div key={item.dishId} className="flex items-center justify-between p-2 rounded-lg">
+                        <span className="text-sm font-semibold flex-1">{item.dishName}</span>
                         <div className="flex items-center gap-2">
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleUpdateQuantity(item.dishId, item.quantity - 1)}><MinusCircle className="h-4 w-4"/></Button>
-                          <span className="w-4 text-center">{item.quantity}</span>
-                           <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => handleUpdateQuantity(item.dishId, item.quantity + 1)}><PlusCircle className="h-4 w-4"/></Button>
-                           <Button size="icon" variant="destructive" className="h-7 w-7" onClick={() => handleRemoveDish(item.dishId)}><Trash2 className="h-4 w-4"/></Button>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity - 1)}><MinusCircle className="h-5 w-5"/></Button>
+                          <span className="w-5 text-center font-bold">{item.quantity}</span>
+                           <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity + 1)}><PlusCircle className="h-5 w-5"/></Button>
+                           <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full text-destructive" onClick={() => handleRemoveDish(item.dishId)}><Trash2 className="h-5 w-5"/></Button>
                         </div>
                       </div>
                     ))}
                   </div>
+                  </Card>
                 </div>
               )}
             </div>
           </ScrollArea>
         </div>
-        <SheetFooter>
-          <Button variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSaveOrder} disabled={isLoading}>Save Order</Button>
+        <SheetFooter className='p-4 border-t bg-card/80 backdrop-blur-sm'>
+          <div className='flex items-center justify-between w-full'>
+            <div className='flex items-center gap-2'>
+              <ShoppingBag className='h-6 w-6 text-primary'/>
+              <span className='font-bold text-lg'>{totalDishes} items</span>
+            </div>
+            <Button onClick={handleSaveOrder} disabled={isLoading} className='h-12 rounded-xl font-bold px-6'>Save Order</Button>
+          </div>
         </SheetFooter>
       </SheetContent>
     </Sheet>
