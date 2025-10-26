@@ -31,6 +31,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { Card } from './ui/card';
 import { Skeleton } from './ui/skeleton';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Badge } from './ui/badge';
 
 interface NewOrderProps {
   children: ReactNode;
