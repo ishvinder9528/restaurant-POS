@@ -222,29 +222,31 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
                         {totalItems > 0 && <Badge className="absolute -top-2 -right-2 h-6 w-6 rounded-full flex items-center justify-center">{totalItems}</Badge>}
                     </Button>
                 </ResponsiveDialogTrigger>
-                <ResponsiveDialogContent>
+                <ResponsiveDialogContent className="flex flex-col h-[90vh] sm:h-auto">
                     <ResponsiveDialogHeader>
                         <ResponsiveDialogTitle>Current Order</ResponsiveDialogTitle>
                     </ResponsiveDialogHeader>
-                    {orderItems.length > 0 ? (
-                    <ScrollArea className="max-h-64">
-                        <div className="space-y-3 px-4 py-4 sm:p-0">
-                        {orderItems.map(item => (
-                            <div key={item.dishId} className="flex items-center justify-between p-2 rounded-lg bg-background">
-                            <span className="text-sm font-semibold flex-1">{item.dishName}</span>
-                            <div className="flex items-center gap-2">
-                                <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity - 1)}><MinusCircle className="h-5 w-5"/></Button>
-                                <span className="w-5 text-center font-bold">{item.quantity}</span>
-                                <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity + 1)}><PlusCircle className="h-5 w-5"/></Button>
-                                <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full text-destructive" onClick={() => handleRemoveDish(item.dishId)}><Trash2 className="h-5 w-5"/></Button>
-                            </div>
-                            </div>
-                        ))}
-                        </div>
-                    </ScrollArea>
-                     ) : (
-                        <p className='text-muted-foreground text-center py-8'>Your cart is empty. Add some dishes!</p>
-                    )}
+                    <div className='flex-1 min-h-0'>
+                      {orderItems.length > 0 ? (
+                      <ScrollArea className="h-full">
+                          <div className="space-y-3 px-4 py-4 sm:p-0">
+                          {orderItems.map(item => (
+                              <div key={item.dishId} className="flex items-center justify-between p-2 rounded-lg bg-background">
+                              <span className="text-sm font-semibold flex-1">{item.dishName}</span>
+                              <div className="flex items-center gap-2">
+                                  <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity - 1)}><MinusCircle className="h-5 w-5"/></Button>
+                                  <span className="w-5 text-center font-bold">{item.quantity}</span>
+                                  <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity + 1)}><PlusCircle className="h-5 w-5"/></Button>
+                                  <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full text-destructive" onClick={() => handleRemoveDish(item.dishId)}><Trash2 className="h-5 w-5"/></Button>
+                              </div>
+                              </div>
+                          ))}
+                          </div>
+                      </ScrollArea>
+                      ) : (
+                          <p className='text-muted-foreground text-center py-8'>Your cart is empty. Add some dishes!</p>
+                      )}
+                    </div>
                     <ResponsiveDialogFooter>
                         <ResponsiveDialogClose asChild>
                             <Button variant='outline' className='h-11 rounded-lg'>Continue Adding</Button>
@@ -261,5 +263,3 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
     </Sheet>
   );
 }
-
-    
