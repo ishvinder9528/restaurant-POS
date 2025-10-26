@@ -1,92 +1,75 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset is in PROTOTYPING mode. It prioritizes strict authorization based on potential owner fields.
- * Data validation is relaxed to allow for rapid schema iteration.
+ * @fileoverview Firestore Security Rules for the Prototype.
  *
  * Core Philosophy:
- * This ruleset enforces a strict interpretation of potential ownership, allowing read access to everyone and owner-only writes to each top level collection.
+ * This ruleset is in prototyping mode. Data shape validation is relaxed to
+ * allow rapid iteration, but all access control is strictly enforced.
  *
  * Data Structure:
  * - /menu_categories/{menuCategoryId}: Stores menu categories.
  * - /menu_items/{menuItemId}: Stores individual menu items.
  * - /orders/{orderId}: Stores customer orders.
- * - /orders/{orderId}/order_items/{orderItemId}: Stores individual menu items within an order.
  *
  * Key Security Decisions:
- * - Read access is public on all collections during prototyping.
- * - Write access is restricted to potential owner only, assuming 'ownerId' field exists in documents.
- * - No data type validation is performed, with the exception of ownership fields.
- *
- * Denormalization for Authorization:
- * - This ruleset anticipates potential future authorization needs by assuming each document will eventually have an `ownerId` field.
- *   If the `ownerId` field exists, it will be used to control write access.
- *
- * Structural Segregation:
- * - The use of separate collections for different entities (MenuCategory, MenuItem, Order, OrderItem) ensures clear separation of concerns and simplifies access control.
+ * - All write operations require an authenticated user.
+ * - Listing of menu categories and menu items is public.
+ * - Orders can be created, updated, and deleted by any authenticated user.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to menu category documents. Read access is public, write access is owner-only.
+     * @description Controls access to the 'menu_categories' collection.
      * @path /menu_categories/{menuCategoryId}
-     * @allow (get, list): Any user can read menu category data.
-     * @allow (create, update, delete): Only the owner of the menu category can modify it. Assumes 'ownerId' field exists in document.
-     * @deny (create, update, delete): A user who is not the owner of the menu category attempts to modify it.
-     * @principle Enforces potential document ownership for writes.
+     * @allow (get, list): Any user can read menu categories.
+     * @allow (create): Any authenticated user can create a menu category.
+     * @allow (update, delete): No one can update or delete menu categories.
+     * @deny (create): Unauthenticated users cannot create menu categories.
+     * @principle Public read, authenticated writes only.
      */
     match /menu_categories/{menuCategoryId} {
       allow get, list: if true;
-      allow create: if request.resource.data.keys().hasAll(['id'])
-                    && request.resource.data.id == menuCategoryId;
-      allow update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow create: if isSignedIn();
+      allow update, delete: if false;
     }
 
     /**
-     * @description Controls access to menu item documents. Read access is public, write access is owner-only.
+     * @description Controls access to the 'menu_items' collection.
      * @path /menu_items/{menuItemId}
-     * @allow (get, list): Any user can read menu item data.
-     * @allow (create, update, delete): Only the owner of the menu item can modify it. Assumes 'ownerId' field exists in document.
-     * @deny (create, update, delete): A user who is not the owner of the menu item attempts to modify it.
-     * @principle Enforces potential document ownership for writes.
+     * @allow (get, list): Any user can read menu items.
+     * @allow (create): Any authenticated user can create a menu item.
+     * @allow (update, delete): No one can update or delete menu items.
+     * @deny (create): Unauthenticated users cannot create menu items.
+     * @principle Public read, authenticated writes only.
      */
     match /menu_items/{menuItemId} {
       allow get, list: if true;
-      allow create: if request.resource.data.keys().hasAll(['id'])
-                    && request.resource.data.id == menuItemId;
-      allow update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow create: if isSignedIn();
+      allow update, delete: if false;
     }
 
     /**
-     * @description Controls access to order documents. Read access is public, write access is owner-only.
+     * @description Controls access to the 'orders' collection.
      * @path /orders/{orderId}
-     * @allow (get, list): Any user can read order data.
-     * @allow (create, update, delete): Only the owner of the order can modify it. Assumes 'ownerId' field exists in document.
-     * @deny (create, update, delete): A user who is not the owner of the order attempts to modify it.
-     * @principle Enforces potential document ownership for writes.
+     * @allow (get, list): Any user can read orders.
+     * @allow (create, update, delete): Any authenticated user can create, update, or delete orders.
+     * @deny (create, update, delete): Unauthenticated users cannot create, update, or delete orders.
+     * @principle Authenticated users can manage orders.
      */
     match /orders/{orderId} {
       allow get, list: if true;
-      allow create: if request.resource.data.keys().hasAll(['id'])
-                    && request.resource.data.id == orderId;
-      allow update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+      allow create, update, delete: if isSignedIn();
     }
 
+    //------------------ Helper functions ----------------------
+
     /**
-     * @description Controls access to order item documents within an order. Read access is public, write access is owner-only.
-     * @path /orders/{orderId}/order_items/{orderItemId}
-     * @allow (get, list): Any user can read order item data.
-     * @allow (create, update, delete): Only the owner of the order item can modify it. Assumes 'ownerId' field exists in document.
-     * @deny (create, update, delete): A user who is not the owner of the order item attempts to modify it.
-     * @principle Enforces potential document ownership for writes.
+     * @description Checks if the user is signed in.
+     * @return {boolean} True if the user is signed in, false otherwise.
      */
-    match /orders/{orderId}/order_items/{orderItemId} {
-      allow get, list: if true;
-      allow create: if request.resource.data.keys().hasAll(['id', 'orderId'])
-                    && request.resource.data.id == orderItemId
-                    && request.resource.data.orderId == orderId;
-      allow update, delete: if false; // TODO: Add owner validation once the schema is updated with an ownership field.
+    function isSignedIn() {
+      return request.auth != null;
     }
   }
 }
