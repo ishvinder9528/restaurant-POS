@@ -20,7 +20,8 @@ interface AppContextType {
   addDish: (name: string, categoryId: string) => void;
   updateDish: (id: string, name: string, categoryId: string) => void;
   deleteDish: (id: string) => void;
-  addOrder: (tableNo: string, items: OrderItem[]) => Order;
+  addOrder: (tableNo: string, items: Omit<OrderItem, 'id'>[]) => Order;
+  updateOrder: (id: string, tableNo: string, items: Omit<OrderItem, 'id'>[]) => void;
   updateOrderStatus: (id: string, status: OrderStatus) => void;
   deleteOrder: (id: string) => void;
 }
@@ -82,7 +83,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     deleteDocumentNonBlocking(dishDoc);
   };
   
-  const addOrder = (tableNo: string, items: OrderItem[]): Order => {
+  const addOrder = (tableNo: string, items: Omit<OrderItem, 'id'>[]): Order => {
     const lastOrderNo = orders.reduce((max, o) => Math.max(max, o.orderNo), 0);
     const newOrder: Omit<Order, 'id'> = {
       orderNo: lastOrderNo + 1,
@@ -94,6 +95,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const tempId = crypto.randomUUID();
     addDocumentNonBlocking(ordersCollection, newOrder);
     return { ...newOrder, id: tempId };
+  };
+
+  const updateOrder = (id: string, tableNo: string, items: Omit<OrderItem, 'id'>[]) => {
+    const orderDoc = doc(firestore, 'orders', id);
+    updateDocumentNonBlocking(orderDoc, { tableNo, items });
   };
 
   const updateOrderStatus = (id: string, status: OrderStatus) => {
@@ -120,6 +126,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateDish,
     deleteDish,
     addOrder,
+    updateOrder,
     updateOrderStatus,
     deleteOrder,
   };

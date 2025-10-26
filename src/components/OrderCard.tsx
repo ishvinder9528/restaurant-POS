@@ -12,8 +12,10 @@ import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useAppContext } from '@/context/AppContext';
 import { Button } from './ui/button';
-import { Trash2 } from 'lucide-react';
+import { Edit, Trash2 } from 'lucide-react';
 import { Card } from './ui/card';
+import { useState } from 'react';
+import { NewOrder } from './NewOrder';
 
 interface OrderCardProps {
   order: Order;
@@ -21,6 +23,7 @@ interface OrderCardProps {
 
 export function OrderCard({ order }: OrderCardProps) {
   const { updateOrderStatus, deleteOrder } = useAppContext();
+  const [isEditSheetOpen, setEditSheetOpen] = useState(false);
 
   const getStatusClass = (status: OrderStatus) => {
     switch (status) {
@@ -40,6 +43,11 @@ export function OrderCard({ order }: OrderCardProps) {
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
     deleteOrder(order.id);
+  }
+
+  const handleOrderSaved = () => {
+    // We don't need to do anything here for now when an order is edited.
+    // The confirmation dialog is only for new orders.
   }
 
   return (
@@ -84,6 +92,16 @@ export function OrderCard({ order }: OrderCardProps) {
                     <SelectItem value="completed">Completed</SelectItem>
                   </SelectContent>
                 </Select>
+                 <NewOrder 
+                  orderToEdit={order} 
+                  onOrderSaved={handleOrderSaved} 
+                  onOpenChange={setEditSheetOpen}
+                >
+                  <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setEditSheetOpen(true); }}>
+                    <Edit className="mr-2 h-4 w-4"/>
+                    Edit
+                  </Button>
+                </NewOrder>
                 {order.status === 'completed' && (
                   <Button variant="destructive" size="sm" onClick={handleDelete}>
                     <Trash2 className="mr-2 h-4 w-4"/>

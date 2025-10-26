@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, ReactNode } from 'react';
+import { useState, ReactNode, useEffect } from 'react';
 import {
   Sheet,
   SheetContent,
@@ -24,17 +24,28 @@ import { Skeleton } from './ui/skeleton';
 
 interface NewOrderProps {
   children: ReactNode;
+  orderToEdit?: Order | null;
   onOrderSaved: (order: Order) => void;
+  onOpenChange?: (isOpen: boolean) => void;
 }
 
-export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
-  const { categories, dishes, addOrder, isCategoriesLoading, isDishesLoading } = useAppContext();
+export function NewOrder({ children, orderToEdit, onOrderSaved, onOpenChange }: NewOrderProps) {
+  const { categories, dishes, addOrder, updateOrder, isCategoriesLoading, isDishesLoading } = useAppContext();
   const [isOpen, setOpen] = useState(false);
   const [tableNo, setTableNo] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [orderItems, setOrderItems] = useState<Omit<OrderItem, 'id'>[]>([]);
   const { toast } = useToast();
+
+  const isEditMode = !!orderToEdit;
+
+  useEffect(() => {
+    if (isEditMode && orderToEdit) {
+      setTableNo(orderToEdit.tableNo);
+      setOrderItems(orderToEdit.items);
+    }
+  }, [isEditMode, orderToEdit]);
 
   const availableDishes = dishes.filter(d => {
     const categoryMatch = selectedCategory === 'all' || d.categoryId === selectedCategory;
@@ -47,6 +58,18 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
     setSelectedCategory('all');
     setSearchTerm('');
     setOrderItems([]);
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (onOpenChange) {
+      onOpenChange(open);
+    } else {
+      setOpen(open);
+    }
+    
+    if (open && !isEditMode) {
+      resetForm();
+    }
   };
 
   const handleAddDish = (dish: Dish) => {
@@ -81,22 +104,36 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
       toast({ title: "Validation Error", description: "Please add at least one dish to the order.", variant: 'destructive' });
       return;
     }
-    const newOrder = addOrder(tableNo, orderItems);
-    toast({ title: "Success", description: `Order #${newOrder.orderNo} has been created.` });
-    resetForm();
-    setOpen(false);
-    onOrderSaved(newOrder);
+    
+    if(isEditMode && orderToEdit) {
+      updateOrder(orderToEdit.id, tableNo, orderItems);
+      toast({ title: "Success", description: `Order #${orderToEdit.orderNo} has been updated.` });
+    } else {
+      const newOrder = addOrder(tableNo, orderItems);
+      toast({ title: "Success", description: `Order #${newOrder.orderNo} has been created.` });
+      onOrderSaved(newOrder);
+    }
+    
+    handleOpenChange(false);
   };
 
   const isLoading = isCategoriesLoading || isDishesLoading;
 
+  const Trigger = <SheetTrigger asChild onClick={() => handleOpenChange(true)}>{children}</SheetTrigger>;
+  const openState = onOpenChange !== undefined ? onOpenChange : isOpen;
+  const setOpenState = onOpenChange !== undefined ? handleOpenChange : setOpen;
+
+
   return (
-    <Sheet open={isOpen} onOpenChange={setOpen}>
-      <SheetTrigger asChild onClick={() => { resetForm(); setOpen(true); }}>{children}</SheetTrigger>
+    <Sheet open={isOpen} onOpenChange={handleOpenChange}>
+      {!onOpenChange && <SheetTrigger asChild>{children}</SheetTrigger>}
+      {onOpenChange && children}
       <SheetContent className="flex flex-col w-full sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Create New Order</SheetTitle>
-          <SheetDescription>Add dishes and assign a table to create a new order.</SheetDescription>
+          <SheetTitle>{isEditMode ? `Edit Order #${orderToEdit?.orderNo}` : 'Create New Order'}</SheetTitle>
+          <SheetDescription>
+            {isEditMode ? 'Modify the table number or items for this order.' : 'Add dishes and assign a table to create a new order.'}
+          </SheetDescription>
         </SheetHeader>
         <div className="flex-1 min-h-0">
           <ScrollArea className="h-full pr-6 -mr-6">
@@ -181,7 +218,7 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
           </ScrollArea>
         </div>
         <SheetFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
           <Button onClick={handleSaveOrder} disabled={isLoading}>Save Order</Button>
         </SheetFooter>
       </SheetContent>
