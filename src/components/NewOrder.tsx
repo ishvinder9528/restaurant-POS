@@ -6,10 +6,8 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
   SheetFooter,
   SheetDescription,
-  SheetClose
 } from './ui/sheet';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -23,6 +21,7 @@ import { ScrollArea } from './ui/scroll-area';
 import { Card } from './ui/card';
 import { Skeleton } from './ui/skeleton';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Separator } from './ui/separator';
 
 interface NewOrderProps {
   children: ReactNode;
@@ -133,91 +132,98 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
             {isEditMode ? 'Modify the table number or items for this order.' : 'Add dishes and assign a table to create a new order.'}
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 min-h-0">
-          <ScrollArea className="h-full">
-            <div className="space-y-6 px-6 pb-6">
-              <div>
-                <Label htmlFor="table-no" className='font-semibold'>Table Number</Label>
-                <Input id="table-no" value={tableNo} onChange={e => setTableNo(e.target.value)} placeholder="e.g., 5 or A2" className='h-12 rounded-lg mt-2' />
-              </div>
+        
+        <div className="flex-1 flex flex-col min-h-0">
+          {/* Top section for dish selection */}
+          <ScrollArea className="flex-1">
+              <div className="space-y-6 px-6 pb-6">
+                <div>
+                  <Label htmlFor="table-no" className='font-semibold'>Table Number</Label>
+                  <Input id="table-no" value={tableNo} onChange={e => setTableNo(e.target.value)} placeholder="e.g., 5 or A2" className='h-12 rounded-lg mt-2' />
+                </div>
 
-              <div className="space-y-4">
-                <Label className='font-semibold'>Add Dishes</Label>
-                {isLoading ? (
+                <div className="space-y-4">
+                  <Label className='font-semibold'>Add Dishes</Label>
+                  {isLoading ? (
+                    <>
+                      <Skeleton className="h-12 w-full rounded-lg" />
+                      <Skeleton className="h-12 w-full rounded-lg" />
+                      <div className="grid grid-cols-2 gap-4 pt-2">
+                        <Skeleton className="h-28 w-full rounded-xl" />
+                        <Skeleton className="h-28 w-full rounded-xl" />
+                        <Skeleton className="h-28 w-full rounded-xl" />
+                        <Skeleton className="h-28 w-full rounded-xl" />
+                      </div>
+                    </>
+                  ) : (
                   <>
-                    <Skeleton className="h-12 w-full rounded-lg" />
-                    <Skeleton className="h-12 w-full rounded-lg" />
-                    <div className="grid grid-cols-2 gap-4 pt-2">
-                      <Skeleton className="h-28 w-full rounded-xl" />
-                      <Skeleton className="h-28 w-full rounded-xl" />
-                      <Skeleton className="h-28 w-full rounded-xl" />
-                      <Skeleton className="h-28 w-full rounded-xl" />
-                    </div>
+                  <div className="flex gap-2">
+                      <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                        <SelectTrigger className='h-12 rounded-lg'>
+                          <SelectValue placeholder="Filter by category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Categories</SelectItem>
+                          {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                  </div>
+                  <div className="relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                    <Input 
+                      placeholder="Search for a dish..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-12 h-12 rounded-lg"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {availableDishes.length > 0 ? availableDishes.map(dish => (
+                       <Card key={dish.id} className="p-3 flex flex-col items-center justify-center text-center rounded-xl border-2 hover:border-primary transition-colors">
+                          <span className="text-sm font-semibold leading-tight mb-2 flex-grow flex items-center">{dish.name}</span>
+                          <Button size="icon" className="h-9 w-9 rounded-full shadow-lg" onClick={() => handleAddDish(dish)}>
+                            <PlusCircle className="h-5 w-5"/>
+                          </Button>
+                        </Card>
+                    )) : (
+                      <div className="col-span-2">
+                          <p className="text-center text-sm text-muted-foreground pt-8">No dishes found.</p>
+                      </div>
+                    )}
+                  </div>
                   </>
-                ) : (
-                <>
-                <div className="flex gap-2">
-                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                      <SelectTrigger className='h-12 rounded-lg'>
-                        <SelectValue placeholder="Filter by category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Categories</SelectItem>
-                        {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                </div>
-                <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <Input 
-                    placeholder="Search for a dish..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-12 h-12 rounded-lg"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {availableDishes.length > 0 ? availableDishes.map(dish => (
-                     <Card key={dish.id} className="p-3 flex flex-col items-center justify-center text-center rounded-xl border-2 hover:border-primary transition-colors">
-                        <span className="text-sm font-semibold leading-tight mb-2 flex-grow flex items-center">{dish.name}</span>
-                        <Button size="icon" className="h-9 w-9 rounded-full shadow-lg" onClick={() => handleAddDish(dish)}>
-                          <PlusCircle className="h-5 w-5"/>
-                        </Button>
-                      </Card>
-                  )) : (
-                    <div className="col-span-2">
-                        <p className="text-center text-sm text-muted-foreground pt-8">No dishes found.</p>
-                    </div>
                   )}
                 </div>
-                </>
-                )}
               </div>
-
-              {orderItems.length > 0 && (
-                <div className="space-y-3">
-                  <Label className='font-semibold'>Current Order</Label>
-                  <Card className='p-3 rounded-xl bg-background'>
-                  <div className="space-y-3">
-                    {orderItems.map(item => (
-                      <div key={item.dishId} className="flex items-center justify-between p-2 rounded-lg">
-                        <span className="text-sm font-semibold flex-1">{item.dishName}</span>
-                        <div className="flex items-center gap-2">
-                          <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity - 1)}><MinusCircle className="h-5 w-5"/></Button>
-                          <span className="w-5 text-center font-bold">{item.quantity}</span>
-                           <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity + 1)}><PlusCircle className="h-5 w-5"/></Button>
-                           <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full text-destructive" onClick={() => handleRemoveDish(item.dishId)}><Trash2 className="h-5 w-5"/></Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  </Card>
-                </div>
-              )}
-            </div>
           </ScrollArea>
+          
+          {/* Bottom section for current order */}
+          {orderItems.length > 0 && (
+            <div className='flex-shrink-0'>
+                <Separator />
+                <div className="space-y-3 px-6 pt-4">
+                  <Label className='font-semibold'>Current Order</Label>
+                  <ScrollArea className="max-h-40">
+                    <div className="space-y-3 pr-4">
+                      {orderItems.map(item => (
+                        <div key={item.dishId} className="flex items-center justify-between p-2 rounded-lg bg-background">
+                          <span className="text-sm font-semibold flex-1">{item.dishName}</span>
+                          <div className="flex items-center gap-2">
+                            <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity - 1)}><MinusCircle className="h-5 w-5"/></Button>
+                            <span className="w-5 text-center font-bold">{item.quantity}</span>
+                             <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full" onClick={() => handleUpdateQuantity(item.dishId, item.quantity + 1)}><PlusCircle className="h-5 w-5"/></Button>
+                             <Button size="icon" variant="ghost" className="h-7 w-7 rounded-full text-destructive" onClick={() => handleRemoveDish(item.dishId)}><Trash2 className="h-5 w-5"/></Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+            </div>
+          )}
         </div>
-        <SheetFooter className='p-4 border-t bg-card/80 backdrop-blur-sm'>
+
+        <SheetFooter className='p-4 border-t bg-card/80 backdrop-blur-sm flex-shrink-0'>
           <div className='flex items-center justify-between w-full'>
             <div className='flex items-center gap-2'>
               <ShoppingBag className='h-6 w-6 text-primary'/>
