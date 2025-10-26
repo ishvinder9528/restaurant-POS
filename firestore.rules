@@ -1,72 +1,56 @@
 /**
- * @file Firestore Security Rules
- * @core_philosophy This ruleset prioritizes security by strictly controlling access to the Firestore database. It enforces the principle of least privilege, ensuring that users can only access the data they are authorized to view or modify. Schema validation is relaxed to allow for rapid prototyping.
- * @data_structure
- *  - /menu_categories/{menuCategoryId}: Stores menu categories.
- *  - /menu_items/{menuItemId}: Stores individual menu items.
- *  - /orders/{orderId}: Stores customer orders.
- * @key_security_decisions
- *  - All write operations are restricted and require authentication.
- *  - List operations are generally disallowed except where explicitly required and secured.
- *  - Data validation is limited to authorization-critical fields.
+ * @fileoverview Firestore Security Rules for the application.
+ *
+ * Core Philosophy:
+ * This ruleset prioritizes security by default. It allows public read access to menu items and categories to facilitate browsing the menu. Orders are secured to prevent unauthorized access or modification.
+ *
+ * Data Structure:
+ * The data is organized into three top-level collections:
+ * - /menu_categories/{menuCategoryId}: Stores menu categories.
+ * - /menu_items/{menuItemId}: Stores individual menu items.
+ * - /orders/{orderId}: Stores customer orders.
+ *
+ * Key Security Decisions:
+ * - Menu items and categories are publicly readable to allow for easy browsing.  However, write access is denied to prevent unauthorized modifications.
+ * - Orders are not readable or writeable by default.  This is to prevent customers from viewing or modifying orders that do not belong to them, and prevents malicious actors from spamming the database.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to the menu_categories collection.
+     * @description Grants public read access to menu categories. Write access is denied.
      * @path /menu_categories/{menuCategoryId}
-     * @allow (delete) authenticated user can delete a menu category.
-     * @deny (delete) unauthenticated user attempts to delete a menu category.
-     * @principle Requires authentication for all write operations to protect the integrity of the menu category data.
+     * @allow (get, list): Any user can read menu categories.
+     * @deny (create, update, delete): No user can create, update, or delete menu categories.
+     * @principle Allows public read access for menu browsing.
      */
     match /menu_categories/{menuCategoryId} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Controls access to the menu_items collection.
+     * @description Grants public read access to menu items. Write access is denied.
      * @path /menu_items/{menuItemId}
-     * @allow (create) authenticated user can create a menu item.
-     * @deny (create) unauthenticated user attempts to create a menu item.
-     * @principle Requires authentication for all write operations to protect the integrity of the menu item data.
+     * @allow (get, list): Any user can read menu items.
+     * @deny (create, update, delete): No user can create, update, or delete menu items.
+     * @principle Allows public read access for menu browsing.
      */
     match /menu_items/{menuItemId} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Controls access to the orders collection.
+     * @description Denies all access to the orders collection.
      * @path /orders/{orderId}
-     * @allow (create) authenticated user can create an order.
-     * @deny (create) unauthenticated user attempts to create an order.
-     * @principle Requires authentication for all write operations to protect the integrity of the order data.
+     * @allow None
+     * @deny (get, list, create, update, delete): No user can read, create, update, or delete orders.
+     * @principle Restricts access to orders to prevent unauthorized viewing or modification.
      */
     match /orders/{orderId} {
-      allow get: if true;
-      allow list: if false;
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
-    }
-
-    // --- Helper Functions ---
-
-    /**
-     * @description Checks if the user is signed in.
-     * @return {bool} True if the user is signed in, false otherwise.
-     */
-    function isSignedIn() {
-      return request.auth != null;
+      allow get, list, create, update, delete: if false;
     }
   }
 }
