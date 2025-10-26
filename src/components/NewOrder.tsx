@@ -19,6 +19,7 @@ import { Dish, Order, OrderItem } from '@/lib/types';
 import { MinusCircle, PlusCircle, Search, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
+import { Card } from './ui/card';
 
 interface NewOrderProps {
   children: ReactNode;
@@ -124,14 +125,18 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
                     className="pl-10"
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
                   {availableDishes.length > 0 ? availableDishes.map(dish => (
-                    <div key={dish.id} className="flex items-center justify-between p-2 border rounded-md">
-                      <span className="text-sm">{dish.name}</span>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleAddDish(dish)}><PlusCircle className="h-4 w-4"/></Button>
-                    </div>
+                     <Card key={dish.id} className="p-2 flex flex-col items-center justify-center text-center">
+                        <span className="text-sm font-medium leading-tight mb-2 flex-grow">{dish.name}</span>
+                        <Button size="icon" variant="outline" className="h-8 w-8 rounded-full" onClick={() => handleAddDish(dish)}>
+                          <PlusCircle className="h-4 w-4"/>
+                        </Button>
+                      </Card>
                   )) : (
-                    <p className="text-center text-sm text-muted-foreground pt-4">No dishes found.</p>
+                    <div className="col-span-2">
+                        <p className="text-center text-sm text-muted-foreground pt-4">No dishes found.</p>
+                    </div>
                   )}
                 </div>
               </div>
