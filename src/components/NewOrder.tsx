@@ -20,6 +20,7 @@ import { MinusCircle, PlusCircle, Search, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 import { Card } from './ui/card';
+import { Skeleton } from './ui/skeleton';
 
 interface NewOrderProps {
   children: ReactNode;
@@ -27,12 +28,12 @@ interface NewOrderProps {
 }
 
 export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
-  const { categories, dishes, addOrder } = useAppContext();
+  const { categories, dishes, addOrder, isCategoriesLoading, isDishesLoading } = useAppContext();
   const [isOpen, setOpen] = useState(false);
   const [tableNo, setTableNo] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
+  const [orderItems, setOrderItems] = useState<Omit<OrderItem, 'id'>[]>([]);
   const { toast } = useToast();
 
   const availableDishes = dishes.filter(d => {
@@ -87,6 +88,8 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
     onOrderSaved(newOrder);
   };
 
+  const isLoading = isCategoriesLoading || isDishesLoading;
+
   return (
     <Sheet open={isOpen} onOpenChange={setOpen}>
       <SheetTrigger asChild onClick={() => { resetForm(); setOpen(true); }}>{children}</SheetTrigger>
@@ -105,6 +108,19 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
 
               <div className="space-y-2">
                 <Label>Add Dishes</Label>
+                {isLoading ? (
+                  <>
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <div className="grid grid-cols-2 gap-2 pt-2">
+                      <Skeleton className="h-24 w-full" />
+                      <Skeleton className="h-24 w-full" />
+                      <Skeleton className="h-24 w-full" />
+                      <Skeleton className="h-24 w-full" />
+                    </div>
+                  </>
+                ) : (
+                <>
                 <div className="flex gap-2">
                     <Select value={selectedCategory} onValueChange={setSelectedCategory}>
                       <SelectTrigger>
@@ -139,6 +155,8 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
                     </div>
                   )}
                 </div>
+                </>
+                )}
               </div>
 
               {orderItems.length > 0 && (
@@ -164,7 +182,7 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
         </div>
         <SheetFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={handleSaveOrder}>Save Order</Button>
+          <Button onClick={handleSaveOrder} disabled={isLoading}>Save Order</Button>
         </SheetFooter>
       </SheetContent>
     </Sheet>

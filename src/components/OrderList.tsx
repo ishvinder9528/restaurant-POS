@@ -9,9 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { OrderStatus } from '@/lib/types';
 import { ListFilter, Search } from 'lucide-react';
 import AdBanner from './AdBanner';
+import { Skeleton } from './ui/skeleton';
 
 export function OrderList() {
-  const { orders } = useAppContext();
+  const { orders, isOrdersLoading } = useAppContext();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
 
@@ -20,7 +21,7 @@ export function OrderList() {
       if (statusFilter !== 'all' && order.status !== statusFilter) {
         return false;
       }
-      if (searchTerm && !order.tableNo.includes(searchTerm) && !order.orderNo.toString().includes(searchTerm)) {
+      if (searchTerm && !order.tableNo.toLowerCase().includes(searchTerm.toLowerCase()) && !order.orderNo.toString().includes(searchTerm)) {
         return false;
       }
       return true;
@@ -54,7 +55,14 @@ export function OrderList() {
         </div>
       </div>
       
-      {filteredOrders.length > 0 ? (
+      {isOrdersLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-40 w-full" />
+        </div>
+      ) : filteredOrders.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredOrders.map(order => (
             <OrderCard key={order.id} order={order} />

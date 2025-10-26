@@ -1,14 +1,19 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import usePersistentState from '@/hooks/use-persistent-state';
-import { INITIAL_CATEGORIES, INITIAL_DISHES } from '@/lib/data';
+import React, { createContext, useContext, ReactNode, useMemo } from 'react';
+import { collection, doc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import type { MenuCategory, Dish, Order, OrderStatus, OrderItem } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
 
 interface AppContextType {
   categories: MenuCategory[];
   dishes: Dish[];
   orders: Order[];
+  isCategoriesLoading: boolean;
+  isDishesLoading: boolean;
+  isOrdersLoading: boolean;
   addCategory: (name: string) => void;
   updateCategory: (id: string, name: string) => void;
   deleteCategory: (id: string) => void;
@@ -23,65 +28,91 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [categories, setCategories] = usePersistentState<MenuCategory[]>('kot-manager-categories', INITIAL_CATEGORIES);
-  const [dishes, setDishes] = usePersistentState<Dish[]>('kot-manager-dishes', INITIAL_DISHES);
-  const [orders, setOrders] = usePersistentState<Order[]>('kot-manager-orders', []);
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const categoriesCollection = useMemoFirebase(() => collection(firestore, 'menu_categories'), [firestore]);
+  const dishesCollection = useMemoFirebase(() => collection(firestore, 'menu_items'), [firestore]);
+  const ordersCollection = useMemoFirebase(() => collection(firestore, 'orders'), [firestore]);
+
+  const { data: categories, isLoading: isCategoriesLoading } = useCollection<MenuCategory>(categoriesCollection);
+  const { data: dishes, isLoading: isDishesLoading } = useCollection<Dish>(dishesCollection);
+  const { data: ordersData, isLoading: isOrdersLoading } = useCollection<Order>(ordersCollection);
+
+  const orders = useMemo(() => {
+    if (!ordersData) return [];
+    return ordersData.sort((a, b) => b.orderNo - a.orderNo);
+  }, [ordersData]);
+
 
   const addCategory = (name: string) => {
-    const newCategory: MenuCategory = { id: crypto.randomUUID(), name };
-    setCategories(prev => [...prev, newCategory]);
+    addDocumentNonBlocking(categoriesCollection, { name });
   };
 
   const updateCategory = (id: string, name: string) => {
-    setCategories(prev => prev.map(c => (c.id === id ? { ...c, name } : c)));
+    const categoryDoc = doc(firestore, 'menu_categories', id);
+    updateDocumentNonBlocking(categoryDoc, { name });
   };
 
   const deleteCategory = (id: string) => {
-    setCategories(prev => prev.filter(c => c.id !== id));
-    setDishes(prev => prev.filter(d => d.categoryId !== id));
+    // Note: This does not delete sub-collections or related dishes in this simple implementation.
+    // A more robust solution would use a Firebase Function to handle cascading deletes.
+    const categoryDoc = doc(firestore, 'menu_categories', id);
+    deleteDocumentNonBlocking(categoryDoc);
+    
+    // Also delete dishes in that category
+    const dishesToDelete = dishes?.filter(d => d.categoryId === id) || [];
+    dishesToDelete.forEach(dish => {
+        deleteDocumentNonBlocking(doc(firestore, 'menu_items', dish.id));
+    });
+
   };
 
   const addDish = (name: string, categoryId: string) => {
-    const newDish: Dish = { id: crypto.randomUUID(), name, categoryId };
-    setDishes(prev => [...prev, newDish]);
+    addDocumentNonBlocking(dishesCollection, { name, categoryId });
   };
 
   const updateDish = (id: string, name: string, categoryId: string) => {
-    setDishes(prev => prev.map(d => (d.id === id ? { ...d, name, categoryId } : d)));
+    const dishDoc = doc(firestore, 'menu_items', id);
+    updateDocumentNonBlocking(dishDoc, { name, categoryId });
   };
 
   const deleteDish = (id: string) => {
-    setDishes(prev => prev.filter(d => d.id !== id));
+    const dishDoc = doc(firestore, 'menu_items', id);
+    deleteDocumentNonBlocking(dishDoc);
   };
   
   const addOrder = (tableNo: string, items: OrderItem[]): Order => {
     const lastOrderNo = orders.reduce((max, o) => Math.max(max, o.orderNo), 0);
-    const newOrder: Order = {
-      id: crypto.randomUUID(),
+    const newOrder: Omit<Order, 'id'> = {
       orderNo: lastOrderNo + 1,
       tableNo,
       items,
       status: 'pending',
       createdAt: new Date().toISOString(),
     };
-    setOrders(prev => [newOrder, ...prev]);
-    return newOrder;
+    const tempId = crypto.randomUUID();
+    addDocumentNonBlocking(ordersCollection, newOrder);
+    return { ...newOrder, id: tempId };
   };
 
   const updateOrderStatus = (id: string, status: OrderStatus) => {
-    setOrders(prev =>
-      prev.map(o => (o.id === id ? { ...o, status } : o))
-    );
+    const orderDoc = doc(firestore, 'orders', id);
+    updateDocumentNonBlocking(orderDoc, { status });
   };
 
   const deleteOrder = (id: string) => {
-    setOrders(prev => prev.filter(o => o.id !== id));
+    const orderDoc = doc(firestore, 'orders', id);
+    deleteDocumentNonBlocking(orderDoc);
   };
 
-  const value = {
-    categories,
-    dishes,
-    orders,
+  const value: AppContextType = {
+    categories: categories || [],
+    dishes: dishes || [],
+    orders: orders || [],
+    isCategoriesLoading,
+    isDishesLoading,
+    isOrdersLoading,
     addCategory,
     updateCategory,
     deleteCategory,

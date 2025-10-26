@@ -38,13 +38,14 @@ import {
   DialogClose,
 } from './ui/dialog';
 import { ScrollArea } from './ui/scroll-area';
+import { Skeleton } from './ui/skeleton';
 
 interface MenuManagerProps {
   children: ReactNode;
 }
 
 export function MenuManager({ children }: MenuManagerProps) {
-  const { categories, dishes, addCategory, updateCategory, deleteCategory, addDish, updateDish, deleteDish } = useAppContext();
+  const { categories, dishes, addCategory, updateCategory, deleteCategory, addDish, updateDish, deleteDish, isCategoriesLoading, isDishesLoading } = useAppContext();
   const { toast } = useToast();
   
   const [isSheetOpen, setSheetOpen] = useState(false);
@@ -56,6 +57,7 @@ export function MenuManager({ children }: MenuManagerProps) {
   
   const [catName, setCatName] = useState('');
   const [dishName, setDishName] = useState('');
+  const [dishDescription, setDishDescription] = useState('');
   const [dishCategory, setDishCategory] = useState('');
 
   const handleOpenCatDialog = (cat: MenuCategory | null) => {
@@ -101,6 +103,8 @@ export function MenuManager({ children }: MenuManagerProps) {
     setDishDialogOpen(false);
   };
   
+  const isLoading = isCategoriesLoading || isDishesLoading;
+
   return (
     <>
       <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
@@ -117,6 +121,13 @@ export function MenuManager({ children }: MenuManagerProps) {
                       <Button size="sm" variant="outline" onClick={() => handleOpenCatDialog(null)}><Plus className="mr-2 h-4 w-4"/>Category</Button>
                       <Button size="sm" onClick={() => handleOpenDishDialog(null)}><Plus className="mr-2 h-4 w-4"/>Dish</Button>
                   </div>
+                  {isLoading ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                    </div>
+                  ) : (
                   <Accordion type="multiple" className="w-full">
                     {categories.map(category => (
                       <AccordionItem key={category.id} value={category.id}>
@@ -130,7 +141,9 @@ export function MenuManager({ children }: MenuManagerProps) {
                               <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenCatDialog(category)}><Edit className="h-4 w-4" /></Button>
                               <AlertDialog>
                                   <AlertDialogTrigger asChild>
+                                    <div tabIndex={-1}>
                                       <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                    </div>
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
                                       <AlertDialogHeader><AlertDialogTitle>Are you sure?</AlertDialogTitle><AlertDialogDescription>This will delete the category and all dishes within it. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
@@ -149,7 +162,7 @@ export function MenuManager({ children }: MenuManagerProps) {
                                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleOpenDishDialog(dish)}><Edit className="h-4 w-4" /></Button>
                                    <AlertDialog>
                                       <AlertDialogTrigger asChild>
-                                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" /></Button>
                                       </AlertDialogTrigger>
                                       <AlertDialogContent>
                                           <AlertDialogHeader><AlertDialogTitle>Delete Dish?</AlertDialogTitle><AlertDialogDescription>Are you sure you want to delete "{dish.name}"?</AlertDialogDescription></AlertDialogHeader>
@@ -168,6 +181,7 @@ export function MenuManager({ children }: MenuManagerProps) {
                       </AccordionItem>
                     ))}
                   </Accordion>
+                  )}
                 </div>
             </ScrollArea>
           </div>
