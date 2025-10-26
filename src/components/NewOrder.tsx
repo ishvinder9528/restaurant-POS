@@ -8,7 +8,8 @@ import {
   SheetTitle,
   SheetFooter,
   SheetDescription,
-} from './ui/sheet';
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
