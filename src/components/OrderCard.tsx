@@ -90,11 +90,6 @@ export function OrderCard({ order }: OrderCardProps) {
     // The confirmation dialog is only for new orders.
   }
 
-  const handleTriggerClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setEditSheetOpen(true);
-  }
-
   return (
     <>
       <Card className="rounded-2xl shadow-lg transition-all hover:shadow-xl hover:-translate-y-1 bg-card">
@@ -149,7 +144,7 @@ export function OrderCard({ order }: OrderCardProps) {
                       isOpen={isEditSheetOpen}
                       onOpenChange={setEditSheetOpen}
                     >
-                      <Button variant="outline" className="h-11 rounded-lg w-full" onClick={handleTriggerClick}>
+                      <Button variant="outline" className="h-11 rounded-lg w-full">
                         <Edit className="mr-2 h-4 w-4"/>
                         Edit
                       </Button>

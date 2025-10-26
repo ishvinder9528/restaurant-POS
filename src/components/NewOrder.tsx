@@ -9,6 +9,7 @@ import {
   SheetTrigger,
   SheetFooter,
   SheetDescription,
+  SheetClose
 } from './ui/sheet';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -48,11 +49,11 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
   const setIsOpen = onOpenChange || setInternalIsOpen;
 
   useEffect(() => {
-    if (isEditMode && orderToEdit && isOpen) {
-      setTableNo(orderToEdit.tableNo);
-      setOrderItems(orderToEdit.items);
+    if (isOpen && orderToEdit) {
+        setTableNo(orderToEdit.tableNo);
+        setOrderItems(orderToEdit.items);
     }
-  }, [isEditMode, orderToEdit, isOpen]);
+  }, [isOpen, orderToEdit]);
 
   const availableDishes = dishes.filter(d => {
     const categoryMatch = selectedCategory === 'all' || d.categoryId === selectedCategory;
@@ -69,7 +70,7 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
-    if (open && !isEditMode) {
+    if (!open) {
       resetForm();
     }
   };
@@ -125,7 +126,7 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
   return (
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent className="flex flex-col w-full sm:max-w-lg p-0" side={isMobile ? 'bottom' : 'right'}>
+       <SheetContent className="flex flex-col w-full sm:max-w-lg p-0" side={isMobile ? 'bottom' : 'right'}>
         <SheetHeader className='p-6 pb-4'>
           <SheetTitle>{isEditMode ? `Edit Order #${orderToEdit?.orderNo}` : 'Create New Order'}</SheetTitle>
           <SheetDescription>
