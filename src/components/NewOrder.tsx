@@ -16,7 +16,7 @@ import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useAppContext } from '@/context/AppContext';
 import { Dish, Order, OrderItem } from '@/lib/types';
-import { MinusCircle, PlusCircle, Trash2 } from 'lucide-react';
+import { MinusCircle, PlusCircle, Search, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 
@@ -30,16 +30,20 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
   const [isOpen, setOpen] = useState(false);
   const [tableNo, setTableNo] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [searchTerm, setSearchTerm] = useState('');
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
   const { toast } = useToast();
 
-  const availableDishes = dishes.filter(
-    d => selectedCategory === 'all' || d.categoryId === selectedCategory
-  );
+  const availableDishes = dishes.filter(d => {
+    const categoryMatch = selectedCategory === 'all' || d.categoryId === selectedCategory;
+    const searchMatch = d.name.toLowerCase().includes(searchTerm.toLowerCase());
+    return categoryMatch && searchMatch;
+  });
 
   const resetForm = () => {
     setTableNo('');
     setSelectedCategory('all');
+    setSearchTerm('');
     setOrderItems([]);
   };
 
@@ -100,22 +104,35 @@ export function NewOrder({ children, onOrderSaved }: NewOrderProps) {
 
               <div className="space-y-2">
                 <Label>Add Dishes</Label>
-                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Filter by category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
-                    {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <div className="flex gap-2">
+                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Filter by category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Categories</SelectItem>
+                        {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                </div>
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="Search for a dish..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
                 <div className="space-y-2">
-                  {availableDishes.map(dish => (
+                  {availableDishes.length > 0 ? availableDishes.map(dish => (
                     <div key={dish.id} className="flex items-center justify-between p-2 border rounded-md">
                       <span className="text-sm">{dish.name}</span>
                       <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => handleAddDish(dish)}><PlusCircle className="h-4 w-4"/></Button>
                     </div>
-                  ))}
+                  )) : (
+                    <p className="text-center text-sm text-muted-foreground pt-4">No dishes found.</p>
+                  )}
                 </div>
               </div>
 
