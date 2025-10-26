@@ -1,0 +1,77 @@
+/**
+ * @fileOverview Firestore Security Rules for the application.
+ *
+ * Core Philosophy:
+ * This ruleset provides basic public read access for menu categories and items, with the potential for owner-based write access in the future by adding an `ownerId` field to those entities. Orders and order items do not have write protection as they are only intended for use locally in this prototype.
+ *
+ * Data Structure:
+ * - /menu_categories/{menuCategoryId}: Stores menu categories.
+ * - /menu_items/{menuItemId}: Stores individual menu items.
+ * - /orders/{orderId}: Stores customer orders.
+ * - /orders/{orderId}/order_items/{orderItemId}: Stores individual menu items within an order.
+ *
+ * Key Security Decisions:
+ * - Public read access is granted to menu categories and menu items.
+ * - Write access is currently not restricted to owners but allows for potential future owner-based writes.
+ * - Listing of collections is allowed for all users.
+ *
+ * Denormalization for Authorization:
+ * The structure includes potential fields like `ownerId` in `menu_categories`, `menu_items`, and `orders` to support future rules dependent on user access.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows reading and writing menu categories.
+     * @path /menu_categories/{menuCategoryId}
+     * @allow (get, list): Any user can read menu categories.
+     * @allow (create, update, delete): Any user can create, update, or delete menu categories. This is permissive and should be restricted in a production environment.
+     * @deny N/A - Writes are intentionally open for prototyping.
+     * @principle Provides public read access and open write access for rapid prototyping.
+     */
+    match /menu_categories/{menuCategoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    /**
+     * @description Allows reading and writing menu items.
+     * @path /menu_items/{menuItemId}
+     * @allow (get, list): Any user can read menu items.
+     * @allow (create, update, delete): Any user can create, update, or delete menu items. This is permissive and should be restricted in a production environment.
+     * @deny N/A - Writes are intentionally open for prototyping.
+     * @principle Provides public read access and open write access for rapid prototyping.
+     */
+    match /menu_items/{menuItemId} {
+      allow get, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    /**
+     * @description Allows reading and writing orders.
+     * @path /orders/{orderId}
+     * @allow (get, list): Any user can read orders.
+     * @allow (create, update, delete): Any user can create, update, or delete orders. This is permissive and should be restricted in a production environment.
+     * @deny N/A - Writes are intentionally open for prototyping.
+     * @principle Provides public read access and open write access for rapid prototyping.
+     */
+    match /orders/{orderId} {
+      allow get, list: if true;
+      allow create, update, delete: if true;
+    }
+
+    /**
+     * @description Allows reading and writing order items.
+     * @path /orders/{orderId}/order_items/{orderItemId}
+     * @allow (get, list): Any user can read order items.
+     * @allow (create, update, delete): Any user can create, update, or delete order items. This is permissive and should be restricted in a production environment.
+     * @deny N/A - Writes are intentionally open for prototyping.
+     * @principle Provides public read access and open write access for rapid prototyping.
+     */
+    match /orders/{orderId}/order_items/{orderItemId} {
+      allow get, list: if true;
+      allow create, update, delete: if true;
+    }
+  }
+}

@@ -1,0 +1,196 @@
+{
+  "entities": {
+    "MenuCategory": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MenuCategory",
+      "type": "object",
+      "description": "Represents a category of menu items (e.g., Starters, Main Course, Drinks).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the menu category."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the menu category (e.g., Starters)."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "MenuItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MenuItem",
+      "type": "object",
+      "description": "Represents a specific dish or item on the menu.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the menu item."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Reference to MenuCategory. (Relationship: MenuCategory 1:N MenuItem)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the dish (e.g., Burger)."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the menu item."
+        }
+      },
+      "required": [
+        "id",
+        "categoryId",
+        "name"
+      ]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a customer order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the order."
+        },
+        "orderNumber": {
+          "type": "string",
+          "description": "Automatically generated order number for easy tracking."
+        },
+        "tableNumber": {
+          "type": "number",
+          "description": "The table number associated with the order."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the order (pending, preparing, completed).",
+          "format": "enum",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "orderNumber",
+        "tableNumber",
+        "status"
+      ]
+    },
+    "OrderItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OrderItem",
+      "type": "object",
+      "description": "Represents a specific menu item within an order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the order item."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to Order. (Relationship: Order 1:N OrderItem)"
+        },
+        "menuItemId": {
+          "type": "string",
+          "description": "Reference to MenuItem. (Relationship: MenuItem 1:N OrderItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the menu item in the order."
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "menuItemId",
+        "quantity"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/menu_categories/{menuCategoryId}",
+        "definition": {
+          "entityName": "MenuCategory",
+          "schema": {
+            "$ref": "#/backend/entities/MenuCategory"
+          },
+          "description": "Stores menu categories. Documents in this collection represent a category of menu items. Includes 'ownerId' for potential access control if needed.",
+          "params": [
+            {
+              "name": "menuCategoryId",
+              "description": "The unique identifier of the menu category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/menu_items/{menuItemId}",
+        "definition": {
+          "entityName": "MenuItem",
+          "schema": {
+            "$ref": "#/backend/entities/MenuItem"
+          },
+          "description": "Stores individual menu items. Documents represent specific dishes or items on the menu. Includes 'categoryId' for organization. Includes 'ownerId' for potential access control if needed.",
+          "params": [
+            {
+              "name": "menuItemId",
+              "description": "The unique identifier of the menu item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Stores customer orders. Documents represent individual orders with details like order number, table number, and status. Includes 'ownerId' for potential access control if needed.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier of the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}/order_items/{orderItemId}",
+        "definition": {
+          "entityName": "OrderItem",
+          "schema": {
+            "$ref": "#/backend/entities/OrderItem"
+          },
+          "description": "Stores individual menu items within an order. Documents represent a specific menu item within an order, linking back to the order and the menu item. Includes denormalized 'orderId' from the parent order.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier of the parent order."
+            },
+            {
+              "name": "orderItemId",
+              "description": "The unique identifier of the order item."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "Based on the application requirements, which focus on frontend SQLite storage and primarily involve managing menu items and orders, the Firestore structure will be designed to mirror the relational structure needed for the SQLite database. While the application logic resides entirely on the frontend, having a Firestore structure prepared allows for potential future expansion or migration of data to the cloud, and provides a consistent structure if cloud functions are required.\n\nThe structure will consist of collections for `menu_categories`, `menu_items`, and `orders`. Each order will have a subcollection of `order_items`.\n\n*   **Authorization Independence:** Given that the primary use case is local storage, we will focus on a structure that would support easy migration to cloud-based roles if needed. Future-proofing the authorization independence is done by including potential fields like `ownerId` to support rules dependent on user access if needed.\n*   **Structural Segregation:** The design ensures that each collection contains documents of the same type and with similar access needs.\n*   **Access Modeling:** The structure uses simple path-based ownership where applicable and prepares for future membership models (if user-based access is needed). Each order could have user-specific ownership.\n*   **Data Clarity and Predictability:** Each document will have a clear schema, utilizing a `status` field for orders and consistent naming conventions.\n\nThis structure allows for efficient data retrieval for populating the menu and order lists in the UI, printing KOTs, and managing the restaurant's operations."
+  }
+}
