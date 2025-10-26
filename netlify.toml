@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # This makes sure your environment variable is available during the build
+  NEXT_PUBLIC_GOOGLE_ADSENSE_CLIENT_ID = "YOUR_ADSENSE_PUBLISHER_ID_HERE"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
