@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -7,6 +8,7 @@ import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { OrderStatus } from '@/lib/types';
 import { ListFilter, Search } from 'lucide-react';
+import AdBanner from './AdBanner';
 
 export function OrderList() {
   const { orders } = useAppContext();
@@ -62,6 +64,7 @@ export function OrderList() {
         <div className="text-center py-16 text-muted-foreground">
           <p className="font-semibold">No orders found.</p>
           <p className="text-sm">Create a new order to get started.</p>
+          <AdBanner />
         </div>
       )}
     </div>
