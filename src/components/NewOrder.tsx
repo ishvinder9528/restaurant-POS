@@ -11,14 +11,14 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogClose,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogFooter,
+  ResponsiveDialogClose,
+  ResponsiveDialogTrigger,
+} from '@/components/ui/responsive-dialog';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -214,21 +214,21 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
         
         <SheetFooter className='p-4 border-t bg-card/80 backdrop-blur-sm flex-shrink-0'>
           <div className='flex items-center justify-between w-full'>
-             <Dialog open={isCartOpen} onOpenChange={setCartOpen}>
-                <DialogTrigger asChild>
+             <ResponsiveDialog open={isCartOpen} onOpenChange={setCartOpen}>
+                <ResponsiveDialogTrigger asChild>
                     <Button variant="outline" className="h-12 rounded-xl font-bold px-6 relative">
                         <ShoppingBag className='mr-2 h-6 w-6 text-primary'/>
                         View Order
                         {totalItems > 0 && <Badge className="absolute -top-2 -right-2 h-6 w-6 rounded-full flex items-center justify-center">{totalItems}</Badge>}
                     </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Current Order</DialogTitle>
-                    </DialogHeader>
+                </ResponsiveDialogTrigger>
+                <ResponsiveDialogContent>
+                    <ResponsiveDialogHeader>
+                        <ResponsiveDialogTitle>Current Order</ResponsiveDialogTitle>
+                    </ResponsiveDialogHeader>
                     {orderItems.length > 0 ? (
                     <ScrollArea className="max-h-64">
-                        <div className="space-y-3 pr-4 py-4">
+                        <div className="space-y-3 px-4 py-4 sm:p-0">
                         {orderItems.map(item => (
                             <div key={item.dishId} className="flex items-center justify-between p-2 rounded-lg bg-background">
                             <span className="text-sm font-semibold flex-1">{item.dishName}</span>
@@ -245,14 +245,14 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
                      ) : (
                         <p className='text-muted-foreground text-center py-8'>Your cart is empty. Add some dishes!</p>
                     )}
-                    <DialogFooter>
-                        <DialogClose asChild>
+                    <ResponsiveDialogFooter>
+                        <ResponsiveDialogClose asChild>
                             <Button variant='outline' className='h-11 rounded-lg'>Continue Adding</Button>
-                        </DialogClose>
+                        </ResponsiveDialogClose>
                         <Button onClick={handleSaveOrder} disabled={isLoading} className='h-11 rounded-lg font-semibold'>Save Order</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                    </ResponsiveDialogFooter>
+                </ResponsiveDialogContent>
+            </ResponsiveDialog>
 
             <Button onClick={handleSaveOrder} disabled={isLoading} className='h-12 rounded-xl font-bold px-6'>Save Order</Button>
           </div>

@@ -1,13 +1,13 @@
 'use client';
 
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from '@/components/ui/dialog';
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogFooter,
+  ResponsiveDialogDescription,
+} from '@/components/ui/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import { Order } from '@/lib/types';
 import { Printer, CheckCircle } from 'lucide-react';
@@ -63,18 +63,18 @@ export function OrderConfirmationDialog({ order, isOpen, onOpenChange }: OrderCo
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={onOpenChange}>
-        <DialogContent>
-          <DialogHeader>
+      <ResponsiveDialog open={isOpen} onOpenChange={onOpenChange}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
             <div className="flex justify-center mb-4">
               <CheckCircle className="h-16 w-16 text-success" />
             </div>
-            <DialogTitle className="text-center">Order Saved!</DialogTitle>
-            <DialogDescription className="text-center">
+            <ResponsiveDialogTitle className="text-center">Order Saved!</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className="text-center">
               Order #{order.orderNo} for Table {order.tableNo} has been successfully created.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="sm:justify-center pt-4">
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter className="sm:justify-center pt-4">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Close
             </Button>
@@ -82,9 +82,9 @@ export function OrderConfirmationDialog({ order, isOpen, onOpenChange }: OrderCo
               <Printer className="mr-2 h-4 w-4" />
               Print KOT
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
       <div className="hidden">
         <PrintLayout ref={printRef} order={order} />
       </div>
