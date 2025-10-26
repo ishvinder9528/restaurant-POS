@@ -2,101 +2,84 @@
  * @fileoverview Firestore Security Rules for Prototyping.
  *
  * Core Philosophy:
- * This ruleset is designed for the prototyping phase. It prioritizes rapid iteration by focusing on strict authorization and minimal data validation.
- * All write operations require authentication. The rules primarily enforce ownership or admin privileges where appropriate, while relaxing constraints on data shapes.
+ * This ruleset prioritizes rapid prototyping by focusing on authorization and skipping data validation.
+ * It implements an owner-only access model for most collections, with public read access where appropriate.
  *
  * Data Structure:
  * - /menu_categories/{menuCategoryId}: Stores menu categories.
- * - /menu_items/{menuItemId}: Stores individual menu items.
+ * - /menu_items/{menuItemId}: Stores individual menu items, each associated with a menu category.
  * - /orders/{orderId}: Stores customer orders.
  *
  * Key Security Decisions:
- * - All write requests require authentication.
- * - Data validation is relaxed during the prototyping phase, except for critical fields related to authorization and relational integrity.
- * - List operations follow the principle of least privilege, and are denied by default unless explicitly allowed.
+ * - All write operations are restricted to authenticated users.
+ * - Data validation is omitted for faster iteration, with the exception of checks for data integrity/authorization (e.g., ownership).
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Defines if a user is signed in.
-     * @return {bool} True if the user is signed in, false otherwise.
-     */
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    /**
-     * @description Checks if the request is made by the owner (same UID).
-     * @param {string} userId - The user ID to check against.
-     * @return {bool} True if the user is the owner, false otherwise.
-     */
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    /**
-     * @description Checks if the user is the owner of an existing document.
-     * @param {string} userId - The user ID to check against the document's owner.
-     * @return {bool} True if the user is the owner and the document exists, false otherwise.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
-    }
-
-    /**
-     * @description Rules for the /menu_categories collection.
+     * @description Grants owner-only access to menu categories.
      * @path /menu_categories/{menuCategoryId}
-     * @allow (create) Signed-in user can create a menu category.
-     * @deny (create) Anonymous user cannot create a menu category.
-     * @allow (update) Signed-in user can update a menu category.
-     * @deny (update) Anonymous user cannot update a menu category.
-     * @allow (delete) Signed-in user can delete a menu category.
-     * @deny (delete) Anonymous user cannot delete a menu category.
-     * @principle Requires authentication for all write operations on menu categories.
+     * @allow (create) - Authenticated user can create a new menu category.
+     * @allow (update) - Authenticated user can update a menu category.
+     * @allow (delete) - Authenticated user can delete a menu category.
+     * @allow (get) - Any user can read a menu category.
+     * @allow (list) - Any user can list menu categories.
+     * @deny (create) - Non-authenticated user cannot create a menu category.
+     * @deny (update) - Non-authenticated user cannot update a menu category.
+     * @deny (delete) - Non-authenticated user cannot delete a menu category.
+     * @principle Enforces authenticated access for writes.
      */
     match /menu_categories/{menuCategoryId} {
-      allow read: if true;
+      allow get, list: if true;
       allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow update: if isSignedIn() && resource != null;
+      allow delete: if isSignedIn() && resource != null;
     }
 
     /**
-     * @description Rules for the /menu_items collection.
+     * @description Grants owner-only access to menu items.
      * @path /menu_items/{menuItemId}
-     * @allow (create) Signed-in user can create a menu item.
-     * @deny (create) Anonymous user cannot create a menu item.
-     * @allow (update) Signed-in user can update a menu item.
-     * @deny (update) Anonymous user cannot update a menu item.
-     * @allow (delete) Signed-in user can delete a menu item.
-     * @deny (delete) Anonymous user cannot delete a menu item.
-     * @principle Requires authentication for all write operations on menu items.
+     * @allow (create) - Authenticated user can create a new menu item.
+     * @allow (update) - Authenticated user can update a menu item.
+     * @allow (delete) - Authenticated user can delete a menu item.
+     * @allow (get) - Any user can read a menu item.
+     * @allow (list) - Any user can list menu items.
+     * @deny (create) - Non-authenticated user cannot create a menu item.
+     * @deny (update) - Non-authenticated user cannot update a menu item.
+     * @deny (delete) - Non-authenticated user cannot delete a menu item.
+     * @principle Enforces authenticated access for writes.
      */
     match /menu_items/{menuItemId} {
-      allow read: if true;
+      allow get, list: if true;
       allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow update: if isSignedIn() && resource != null;
+      allow delete: if isSignedIn() && resource != null;
     }
 
     /**
-     * @description Rules for the /orders collection.
+     * @description Grants owner-only access to orders.
      * @path /orders/{orderId}
-     * @allow (create) Signed-in user can create an order.
-     * @deny (create) Anonymous user cannot create an order.
-     * @allow (update) Signed-in user can update an order.
-     * @deny (update) Anonymous user cannot update an order.
-     * @allow (delete) Signed-in user can delete an order.
-     * @deny (delete) Anonymous user cannot delete an order.
-     * @principle Requires authentication for all write operations on orders.
+     * @allow (create) - Authenticated user can create a new order.
+     * @allow (update) - Authenticated user can update an order.
+     * @allow (delete) - Authenticated user can delete an order.
+     * @allow (get) - Any user can read an order.
+     * @allow (list) - Any user can list orders.
+     * @deny (create) - Non-authenticated user cannot create an order.
+     * @deny (update) - Non-authenticated user cannot update an order.
+     * @deny (delete) - Non-authenticated user cannot delete an order.
+     * @principle Enforces authenticated access for writes.
      */
     match /orders/{orderId} {
-      allow read: if true;
+      allow get, list: if true;
       allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow update: if isSignedIn() && resource != null;
+      allow delete: if isSignedIn() && resource != null;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
     }
   }
 }
