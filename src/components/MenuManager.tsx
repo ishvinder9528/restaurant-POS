@@ -46,6 +46,7 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
 import { Card } from './ui/card';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface MenuManagerProps {
   children: ReactNode;
@@ -67,6 +68,7 @@ export function MenuManager({ children }: MenuManagerProps) {
   const [catName, setCatName] = useState('');
   const [dishName, setDishName] = useState('');
   const [dishCategory, setDishCategory] = useState('');
+  const isMobile = useIsMobile();
 
   const handleOpenCatDialog = (cat: MenuCategory | null) => {
     setEditingCategory(cat);
@@ -130,7 +132,7 @@ export function MenuManager({ children }: MenuManagerProps) {
     <>
       <Sheet open={isSheetOpen} onOpenChange={setSheetOpen}>
         <SheetTrigger asChild>{children}</SheetTrigger>
-        <SheetContent className="flex flex-col w-full sm:max-w-lg p-0">
+        <SheetContent className="flex flex-col w-full sm:max-w-lg p-0" side={isMobile ? 'bottom' : 'right'}>
           <SheetHeader className='p-6'>
             <SheetTitle>Menu Management</SheetTitle>
             <SheetDescription>Add, edit, or delete categories and dishes.</SheetDescription>

@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
 import { Card } from './ui/card';
 import { Skeleton } from './ui/skeleton';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface NewOrderProps {
   children: ReactNode;
@@ -39,6 +40,7 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
   const [searchTerm, setSearchTerm] = useState('');
   const [orderItems, setOrderItems] = useState<Omit<OrderItem, 'id'>[]>([]);
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   const isEditMode = !!orderToEdit;
 
@@ -123,7 +125,7 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
   return (
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
       <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent className="flex flex-col w-full sm:max-w-lg p-0">
+      <SheetContent className="flex flex-col w-full sm:max-w-lg p-0" side={isMobile ? 'bottom' : 'right'}>
         <SheetHeader className='p-6 pb-4'>
           <SheetTitle>{isEditMode ? `Edit Order #${orderToEdit?.orderNo}` : 'Create New Order'}</SheetTitle>
           <SheetDescription>
