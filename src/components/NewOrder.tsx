@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, ReactNode, useEffect } from 'react';
+import { useState, ReactNode, useEffect, useMemo } from 'react';
 import {
   Sheet,
   SheetContent,
@@ -22,7 +22,6 @@ import {
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { useAppContext } from '@/context/AppContext';
 import { Dish, Order, OrderItem } from '@/lib/types';
 import { MinusCircle, PlusCircle, Search, ShoppingBag, Trash2 } from 'lucide-react';
@@ -32,6 +31,7 @@ import { Card } from './ui/card';
 import { Skeleton } from './ui/skeleton';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Badge } from './ui/badge';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 interface NewOrderProps {
   children: ReactNode;
@@ -46,7 +46,6 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
   
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const [tableNo, setTableNo] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [orderItems, setOrderItems] = useState<Omit<OrderItem, 'id'>[]>([]);
   const { toast } = useToast();
@@ -65,15 +64,21 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
     }
   }, [isOpen, orderToEdit]);
 
-  const availableDishes = dishes.filter(d => {
-    const categoryMatch = selectedCategory === 'all' || d.categoryId === selectedCategory;
-    const searchMatch = d.name.toLowerCase().includes(searchTerm.toLowerCase());
-    return categoryMatch && searchMatch;
-  });
+  const dishesByCategoryId = useMemo(() => {
+    const grouped: { [key: string]: Dish[] } = {};
+    dishes.forEach(dish => {
+        if (!grouped[dish.categoryId]) {
+            grouped[dish.categoryId] = [];
+        }
+        if (dish.name.toLowerCase().includes(searchTerm.toLowerCase())) {
+          grouped[dish.categoryId].push(dish);
+        }
+    });
+    return grouped;
+  }, [dishes, searchTerm]);
 
   const resetForm = () => {
     setTableNo('');
-    setSelectedCategory('all');
     setSearchTerm('');
     setOrderItems([]);
   };
@@ -162,27 +167,14 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
               {isLoading ? (
                 <>
                   <Skeleton className="h-12 w-full rounded-lg" />
-                  <Skeleton className="h-12 w-full rounded-lg" />
-                  <div className="grid grid-cols-2 gap-4 pt-2">
-                    <Skeleton className="h-28 w-full rounded-xl" />
-                    <Skeleton className="h-28 w-full rounded-xl" />
-                    <Skeleton className="h-28 w-full rounded-xl" />
-                    <Skeleton className="h-28 w-full rounded-xl" />
+                  <div className="space-y-4 pt-2">
+                    <Skeleton className="h-14 w-full rounded-xl" />
+                    <Skeleton className="h-14 w-full rounded-xl" />
+                    <Skeleton className="h-14 w-full rounded-xl" />
                   </div>
                 </>
               ) : (
               <>
-              <div className="flex gap-2">
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger className='h-12 rounded-lg'>
-                      <SelectValue placeholder="Filter by category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
-                      {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-              </div>
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input 
@@ -192,20 +184,41 @@ export function NewOrder({ children, orderToEdit, onOrderSaved, isOpen: external
                   className="pl-12 h-12 rounded-lg"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                {availableDishes.length > 0 ? availableDishes.map(dish => (
-                    <Card key={dish.id} className="p-3 flex flex-col items-center justify-center text-center rounded-xl border-2 hover:border-primary transition-colors">
-                      <span className="text-sm font-semibold leading-tight mb-2 flex-grow flex items-center">{dish.name}</span>
-                      <Button size="icon" className="h-9 w-9 rounded-full shadow-lg" onClick={() => handleAddDish(dish)}>
-                        <PlusCircle className="h-5 w-5"/>
-                      </Button>
-                    </Card>
-                )) : (
-                  <div className="col-span-2">
-                      <p className="text-center text-sm text-muted-foreground pt-8">No dishes found.</p>
-                  </div>
-                )}
-              </div>
+
+               <Accordion type="multiple" className="w-full space-y-2" defaultValue={categories.map(c => c.id)}>
+                {categories.map(category => {
+                  const categoryDishes = dishesByCategoryId[category.id] || [];
+                  if(categoryDishes.length === 0 && searchTerm) return null;
+                  return (
+                    <AccordionItem key={category.id} value={category.id} className="border-b-0">
+                      <Card className='rounded-xl shadow-sm'>
+                        <AccordionTrigger className="font-semibold flex-1 text-base p-3 hover:no-underline rounded-xl">
+                           <div className="flex items-center gap-3">
+                             {category.name}
+                             <Badge variant="secondary">{categoryDishes.length}</Badge>
+                           </div>
+                        </AccordionTrigger>
+                        <AccordionContent>
+                           <div className="grid grid-cols-2 gap-3 p-4 pt-0">
+                            {categoryDishes.length > 0 ? categoryDishes.map(dish => (
+                                <Card key={dish.id} className="p-3 flex flex-col items-center justify-center text-center rounded-xl border-2 hover:border-primary transition-colors">
+                                  <span className="text-sm font-semibold leading-tight mb-2 flex-grow flex items-center">{dish.name}</span>
+                                  <Button size="icon" className="h-9 w-9 rounded-full shadow-lg" onClick={() => handleAddDish(dish)}>
+                                    <PlusCircle className="h-5 w-5"/>
+                                  </Button>
+                                </Card>
+                            )) : (
+                              <div className="col-span-2">
+                                  <p className="text-center text-sm text-muted-foreground py-4">No dishes found for this category.</p>
+                              </div>
+                            )}
+                          </div>
+                        </AccordionContent>
+                      </Card>
+                    </AccordionItem>
+                  )
+                })}
+              </Accordion>
               </>
               )}
             </div>
